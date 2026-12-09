@@ -3,6 +3,66 @@
  * image-fallback / download-dropdown wiring join here as the modules that
  * need them land (press, code-activity). */
 
+function setupInitialAnchor() {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    if (navigation?.type === 'back_forward') return;
+    const hash = location.hash;
+    if (!hash || hash.includes(':~:') || navigation?.name.split('#')[1]?.includes(':~:')) return;
+
+    let target;
+    try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch {
+        return;
+    }
+    if (!target) return;
+
+    let cancelled = false;
+    let anchorScrollY;
+    const anchorTolerance = 64;
+    const nearAnchor = () => Math.abs(target === document.body ? window.scrollY : target.getBoundingClientRect().top) <= anchorTolerance;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'];
+    const cleanup = () => {
+        events.forEach((event) => window.removeEventListener(event, cancel));
+        window.removeEventListener('scroll', watchScroll);
+    };
+    const cancel = () => { cancelled = true; cleanup(); };
+    const watchScroll = () => {
+        if (anchorScrollY === undefined && nearAnchor()) {
+            anchorScrollY = window.scrollY;
+        } else if (anchorScrollY !== undefined &&
+            (!nearAnchor() || Math.abs(window.scrollY - anchorScrollY) > anchorTolerance)) {
+            cancel();
+        }
+    };
+    events.forEach((event) => window.addEventListener(event, cancel, { passive: true }));
+    window.addEventListener('scroll', watchScroll, { passive: true });
+
+    window.addEventListener('pageshow', async (event) => {
+        if (event.persisted || cancelled) {
+            cancel();
+            return;
+        }
+        watchScroll();
+        if (document.fonts) await document.fonts.ready;
+        // Wait for the sticky header measurement and the navigation mode update.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        // Direct links already use native fragment scrolling. Only adjust a
+        // nearby target so a scrollbar drag or text match elsewhere wins.
+        const mayAlign = nearAnchor() || navigation?.type === 'reload';
+        if (!cancelled && mayAlign && location.hash === hash) {
+            if (target === document.body) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            } else {
+                target.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }
+        }
+        cleanup();
+    }, { once: true });
+}
+
+setupInitialAnchor();
+
 function setupRevealOnScroll() {
     const items = document.querySelectorAll('[data-rv]');
     if (!items.length) return;

@@ -58,7 +58,7 @@ export function render({ content, config, ctx }) {
     const promoClass = promos.length ? ` hero-inner--promos hero-inner--promos-${promos.length}` : '';
 
     const html = `
-<section id="top">
+<section>
     <div class="hero-inner${promoClass}">
         <div class="hero-copy">
             ${avatar}

@@ -274,10 +274,6 @@ main .section {
     scroll-margin-top: clamp(20px, var(--header-h, 40px), 29px);
 }
 
-#top {
-    scroll-margin-top: var(--header-h, 20px);
-}
-
 .section-head {
     display: flex;
     align-items: baseline;
@@ -530,6 +526,7 @@ main .section {
     justify-content: center;
     gap: clamp(.9rem, 2.5vw, 1.75rem);
     overflow-x: auto;
+    padding-block: .2rem;
     font-size: .78rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -1795,7 +1792,7 @@ a.talks-player__cover:hover {
 
     </style>
 </head>
-<body>
+<body id="top">
 
 <header class="site-header">
     <div class="site-header__inner">
@@ -1826,7 +1823,7 @@ a.talks-player__cover:hover {
 </header>
 
 
-<section id="top">
+<section>
     <div class="hero-inner">
         <div class="hero-copy">
             
@@ -2196,6 +2193,66 @@ a.talks-player__cover:hover {
  * image-fallback / download-dropdown wiring join here as the modules that
  * need them land (press, code-activity). */
 
+function setupInitialAnchor() {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    if (navigation?.type === 'back_forward') return;
+    const hash = location.hash;
+    if (!hash || hash.includes(':~:') || navigation?.name.split('#')[1]?.includes(':~:')) return;
+
+    let target;
+    try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch {
+        return;
+    }
+    if (!target) return;
+
+    let cancelled = false;
+    let anchorScrollY;
+    const anchorTolerance = 64;
+    const nearAnchor = () => Math.abs(target === document.body ? window.scrollY : target.getBoundingClientRect().top) <= anchorTolerance;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'];
+    const cleanup = () => {
+        events.forEach((event) => window.removeEventListener(event, cancel));
+        window.removeEventListener('scroll', watchScroll);
+    };
+    const cancel = () => { cancelled = true; cleanup(); };
+    const watchScroll = () => {
+        if (anchorScrollY === undefined && nearAnchor()) {
+            anchorScrollY = window.scrollY;
+        } else if (anchorScrollY !== undefined &&
+            (!nearAnchor() || Math.abs(window.scrollY - anchorScrollY) > anchorTolerance)) {
+            cancel();
+        }
+    };
+    events.forEach((event) => window.addEventListener(event, cancel, { passive: true }));
+    window.addEventListener('scroll', watchScroll, { passive: true });
+
+    window.addEventListener('pageshow', async (event) => {
+        if (event.persisted || cancelled) {
+            cancel();
+            return;
+        }
+        watchScroll();
+        if (document.fonts) await document.fonts.ready;
+        // Wait for the sticky header measurement and the navigation mode update.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        // Direct links already use native fragment scrolling. Only adjust a
+        // nearby target so a scrollbar drag or text match elsewhere wins.
+        const mayAlign = nearAnchor() || navigation?.type === 'reload';
+        if (!cancelled && mayAlign && location.hash === hash) {
+            if (target === document.body) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            } else {
+                target.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }
+        }
+        cleanup();
+    }, { once: true });
+}
+
+setupInitialAnchor();
+
 function setupRevealOnScroll() {
     const items = document.querySelectorAll('[data-rv]');
     if (!items.length) return;
@@ -2331,27 +2388,29 @@ if (document.readyState === 'loading') {
         return Boolean(link.querySelector('[data-nav-icon]'));
     });
     var frame = 0;
-    var writeFrame = 0;
 
     function syncNavigationMode() {
         frame = 0;
         if (!canUseIcons) return;
+        // Measure and apply the mode before the next paint.
+        nav.classList.remove('is-icons-only');
         var shouldUseIcons = nav.scrollWidth > nav.clientWidth + 1;
-        writeFrame = requestAnimationFrame(function () {
-            writeFrame = 0;
-            nav.classList.toggle('is-icons-only', shouldUseIcons);
-        });
+        nav.classList.toggle('is-icons-only', shouldUseIcons);
     }
 
     function scheduleSync() {
         if (frame) cancelAnimationFrame(frame);
-        if (writeFrame) cancelAnimationFrame(writeFrame);
-        nav.classList.remove('is-icons-only');
         frame = requestAnimationFrame(syncNavigationMode);
     }
 
     if ('ResizeObserver' in window) {
-        new ResizeObserver(scheduleSync).observe(headerInner);
+        var lastWidth;
+        new ResizeObserver(function (entries) {
+            var width = entries[0].contentRect.width;
+            if (width === lastWidth) return;
+            lastWidth = width;
+            scheduleSync();
+        }).observe(headerInner);
     } else {
         window.addEventListener('resize', scheduleSync, { passive: true });
     }

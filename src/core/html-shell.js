@@ -74,7 +74,7 @@ ${styleText}
 ${mergedGlobalsCss ? `\n${mergedGlobalsCss}\n` : ''}
     </style>
 </head>
-<body>
+<body id="top">
 ${bodyParts.join('\n\n')}
 
 <script>

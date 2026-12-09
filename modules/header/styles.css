@@ -33,6 +33,7 @@
     justify-content: center;
     gap: clamp(.9rem, 2.5vw, 1.75rem);
     overflow-x: auto;
+    padding-block: .2rem;
     font-size: .78rem;
     font-weight: 700;
     text-transform: uppercase;
