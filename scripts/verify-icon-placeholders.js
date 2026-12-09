@@ -69,6 +69,22 @@ try {
         }
         await page.goto('http://sitekit.test/', { waitUntil: 'domcontentloaded' });
         if (mode === 'preview' || mode === 'failed') {
+            const nav = page.locator('.site-nav');
+            assert.ok(await nav.locator('[data-nav-label]').evaluateAll(labels =>
+                labels.length > 0 && labels.every(label => getComputedStyle(label).display !== 'none')));
+            assert.ok(await nav.evaluate((element) => {
+                element.scrollLeft = element.scrollWidth;
+                const last = element.lastElementChild.getBoundingClientRect();
+                const bounds = element.getBoundingClientRect();
+                return last.left >= bounds.left - 1 && last.right <= bounds.right + 1;
+            }), 'the last destination must be reachable by scrolling');
+            const ctas = page.locator('.hero-cta a:has(i)');
+            for (const cta of await ctas.all()) {
+                const icon = cta.locator('i');
+                assert.equal(await icon.getAttribute('aria-hidden'), 'true');
+                const label = (await cta.innerText()).trim();
+                assert.ok(await page.locator('.hero-cta').getByRole('link', { name: label, exact: true }).first().isVisible());
+            }
             const talks = JSON.parse(await page.locator('#talks-data').textContent());
             const actionNames = new Set();
             for (const [index, talk] of talks.entries()) {
@@ -78,6 +94,7 @@ try {
                     const link = page.locator('#talks-player-actions').getByRole('link', { name: label, exact: true }).first();
                     assert.ok(await link.isVisible(), `Missing accessible action name: ${label}`);
                     assert.equal(await link.locator('i').getAttribute('aria-hidden'), 'true');
+                    assert.ok(await link.locator('[data-act-label]').isVisible(), `Missing visible action name: ${label}`);
                     actionNames.add(label);
                 }
                 if (actionNames.size >= 2) break;
@@ -138,18 +155,19 @@ try {
                 }));
                 assert.equal(sizes.minimumWidth, 390, 'the site keeps its 390px minimum width');
                 assert.ok(sizes.page <= Math.max(width, 390) + 1, JSON.stringify(sizes));
-                assert.ok(sizes.scroll.every((size, i) => size <= sizes.client[i] + 1), JSON.stringify(sizes));
+                assert.ok(sizes.scroll[1] <= sizes.client[1] + 1, JSON.stringify(sizes));
+                if (mode === 'loaded') assert.ok(sizes.scroll[0] <= sizes.client[0] + 1, JSON.stringify(sizes));
                 if (width <= 430) {
-                    const stable = await page.locator('.site-nav').evaluate(async (nav) => {
+                    const stable = await page.locator('.site-nav').evaluate(async (nav, labelsVisible) => {
                         for (let frame = 0; frame < 12; frame++) {
                             await new Promise(requestAnimationFrame);
                             if (!nav.classList.contains('is-icons-only')) return false;
-                            if ([...nav.querySelectorAll('[data-nav-icon]')].some((icon) => getComputedStyle(icon).display === 'none')) return false;
-                            if ([...nav.querySelectorAll('[data-nav-label]')].some((label) => getComputedStyle(label).display !== 'none')) return false;
+                            if ([...nav.querySelectorAll('[data-nav-icon]')].some((icon) => (getComputedStyle(icon).display === 'none') !== labelsVisible)) return false;
+                            if ([...nav.querySelectorAll('[data-nav-label]')].some((label) => (getComputedStyle(label).display !== 'none') !== labelsVisible)) return false;
                         }
                         return true;
-                    });
-                    assert.ok(stable, `${mode}: mobile icons must remain visible at ${width}px`);
+                    }, mode === 'preview');
+                    assert.ok(stable, `${mode}: mobile navigation must remain stable at ${width}px`);
                 }
             }
             const filter = () => page.locator(github).first().evaluate((el) => getComputedStyle(el, '::before').filter);

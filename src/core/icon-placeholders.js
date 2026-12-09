@@ -47,6 +47,11 @@ export function buildPlaceholderCss(config, usedNames) {
         '.ti{position:relative;display:inline-block;width:1.25em;height:1.25em;vertical-align:-.125em;letter-spacing:normal}',
         '.ti:before{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;text-align:center}',
         `${pending} .ti:before{font-size:.85em;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif !important;content:${cssString(config.fallback)}}`,
+        // A generic placeholder cannot identify a destination on its own.
+        `${pending} .site-nav{justify-content:safe center}`,
+        `${pending} .site-nav.is-icons-only{justify-content:flex-start}`,
+        `${pending} .site-nav.is-icons-only [data-nav-label],${pending} [data-act-label]{display:inline}`,
+        `${pending} .site-nav.is-icons-only [data-nav-icon]{display:none}`,
         `${pending}[data-theme="dark"] .ti:before{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--fg-body) 65%,transparent))}`,
         `@media(prefers-color-scheme:dark){${pending}:not([data-theme="light"]):not([data-theme="dark"]) .ti:before{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--fg-body) 65%,transparent))}}`,
         ...usedNames.filter((name) => Object.hasOwn(config.icons, `ti-${name}`)).map((name) =>

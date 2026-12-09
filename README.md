@@ -96,6 +96,8 @@ classes as needed.
 
 Set `previewOnly` to `true` to keep the emoji visible without requesting the
 Tabler font. Without the file, SiteKit uses its usual Tabler rendering.
+Navigation and video actions keep their text labels while placeholders are
+active so a generic emoji never has to identify a destination.
 
 ## A little more detail
 
