@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { validateConfig } from '../core/config-schema.js';
+import { loadIconPlaceholders } from '../core/icon-placeholders.js';
 import { discoverModules, loadModule, resolveActiveModuleIds, validateModuleConfiguration } from '../core/module-loader.js';
 import { loadThemeTokens } from '../core/theme-tokens.js';
 import { renderAll } from '../core/render-pipeline.js';
@@ -14,6 +15,7 @@ export async function run() {
     const configPath = path.join(ROOT, 'site.config.json');
     const config = JSON.parse(readFileSync(configPath, 'utf8'));
     validateConfig(config);
+    loadIconPlaceholders(ROOT);
 
     const manifests = discoverModules(path.join(ROOT, 'modules'));
     validateModuleConfiguration(manifests, config);

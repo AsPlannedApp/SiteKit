@@ -80,6 +80,23 @@ Optional finishing touches live under `extensions`:
 - `favicon` and `app-icon` create browser and home-screen artwork. Replace their 1024×1024 source images, then generate again.
 - Set `extensions.font-veil` to `true` to show a brief blur while the theme's web heading font loads. The veil has a timeout and is skipped on system-font themes.
 
+### Optional icon placeholders
+
+Add `icon-placeholders.json` beside `site.config.json` to show emoji while the
+Tabler icon font loads. Use a generic fallback and override individual Tabler
+classes as needed.
+
+```json
+{
+  "fallback": "▫️",
+  "icons": { "ti-brand-github": "💻" },
+  "previewOnly": false
+}
+```
+
+Set `previewOnly` to `true` to keep the emoji visible without requesting the
+Tabler font. Without the file, SiteKit uses its usual Tabler rendering.
+
 ## A little more detail
 
 Blog and contribution sources are fetched while SiteKit generates the page, so visitors immediately receive complete content. The browser then refreshes public blog, contribution, and gist sources when possible. If any source is unavailable, SiteKit keeps the generated or saved fallback content visible. Leave a source URL empty when you prefer fully authored content.
