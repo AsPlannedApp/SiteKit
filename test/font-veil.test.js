@@ -34,3 +34,25 @@ test('font veil stays off without explicit opt-in and on system fonts', () => {
     assert.deepEqual(render({ config: { extensions: { 'font-veil': true } }, headingFont: system.headingFont }), { html: '' });
     assert.deepEqual(render({ config: {}, headingFont: { family: 'Heading', weight: 700 } }), { html: '' });
 });
+
+test('a system heading override skips the veil on a web font theme', () => {
+    const tags = buildFontTags(fonts, {
+        preloadHeading: true,
+        themeColors: { '--font-heading': 'var(--heading)', '--heading': 'system-ui, sans-serif' },
+    });
+    assert.equal(tags.headingFont, undefined);
+    assert.doesNotMatch(tags.headExtras.join('\n'), /heading\.woff2/);
+});
+
+test('variable heading faces request a single weight and preload the later matching file', () => {
+    const face = { family: "'Example Heading', sans-serif", files: [{ file: 'first.woff2', weight: '100 900' }] };
+    const tags = buildFontTags({
+        ...fonts,
+        provider: 'link',
+        baseUrl: 'https://example.com/fonts',
+        families: { body, alternate: face, heading: { ...face, files: [{ file: 'later.woff2', weight: '100 900' }] } },
+    }, { preloadHeading: true, themeColors: { '--font-heading': 'var(--heading)', '--heading': face.family } });
+    assert.deepEqual(tags.headingFont, { family: 'Example Heading', weight: 700 });
+    assert.match(tags.headExtras.join('\n'), /https:\/\/example\.com\/fonts\/later\.woff2/);
+    assert.doesNotMatch(tags.headExtras.join('\n'), /first\.woff2/);
+});

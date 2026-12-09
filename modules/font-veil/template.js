@@ -36,10 +36,14 @@ function headScript(headingFont) {
     return `    <script>(function () {
     var root = document.documentElement;
     var start = performance.now();
+    var timedOut = false;
     root.dataset.fontVeil = 'loading';
+    document.addEventListener('animationstart', function (event) {
+        if (event.animationName === 'fontVeilTimeout') timedOut = true;
+    });
 
     function reveal() {
-        if (performance.now() - start < ${maxWaitMs}) {
+        if (!timedOut) {
             root.dataset.fontVeil = 'ready';
         }
     }

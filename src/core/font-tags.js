@@ -21,7 +21,34 @@
 const headingWeight = 700;
 const cssFamilyName = (family = '') => family.split(',')[0].trim().replace(/^['"]|['"]$/g, '');
 
-export function buildFontTags(fonts, { preloadHeading = false } = {}) {
+function resolveHeadingFamily(themeColors) {
+    const seen = new Set();
+    let value = String(themeColors['--font-heading'] ?? '').trim();
+    while (value.startsWith('var(')) {
+        const variable = value.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+        if (!variable || seen.has(variable[1])) {
+            return '';
+        }
+        const [, name, fallback] = variable;
+        seen.add(name);
+        value = String(themeColors[name] ?? fallback ?? '').trim();
+    }
+    return cssFamilyName(value);
+}
+
+function weightForHeading(weight) {
+    if (weight === 'normal') return 400;
+    if (weight === 'bold') return headingWeight;
+
+    const values = String(weight).trim().split(/\s+/).map(Number);
+    const [min, max = min] = values;
+    if (values.length > 2 || !(min >= 1 && max >= min && max <= 1000)) {
+        return null;
+    }
+    return Math.min(max, Math.max(min, headingWeight));
+}
+
+export function buildFontTags(fonts, { preloadHeading = false, themeColors } = {}) {
     const provider = fonts?.provider || 'system';
 
     if (provider === 'system' || !fonts) {
@@ -36,7 +63,9 @@ export function buildFontTags(fonts, { preloadHeading = false } = {}) {
     const preloadTags = [];
     const preloadUrls = new Set();
     const headingFaces = [];
-    const headingFamily = cssFamilyName(families.heading?.family || families.body?.family);
+    const headingFamily = themeColors
+        ? resolveHeadingFamily(themeColors)
+        : cssFamilyName(families.heading?.family || families.body?.family);
 
     for (const def of Object.values(families)) {
         const familyCssName = cssFamilyName(def.family);
@@ -61,14 +90,19 @@ export function buildFontTags(fonts, { preloadHeading = false } = {}) {
             if (!preloadUrls.size) {
                 preloadUrls.add(url);
             }
-            if (preloadHeading && headingFamily && familyCssName === headingFamily && style === 'normal') {
-                headingFaces.push({ family: familyCssName, weight, url });
+            if (preloadHeading && headingFamily && familyCssName.toLowerCase() === headingFamily.toLowerCase() && style === 'normal') {
+                const loadWeight = weightForHeading(weight);
+                if (loadWeight !== null) {
+                    // When descriptors tie, the browser tries the later face first.
+                    headingFaces.unshift({ family: familyCssName, weight: loadWeight, url });
+                }
             }
         }
     }
 
-    headingFaces.sort((a, b) => a.weight - b.weight);
-    const headingFace = headingFaces.find(({ weight }) => weight >= headingWeight) || headingFaces.at(-1);
+    const rank = ({ weight }) => weight >= headingWeight ? weight - headingWeight : 1000 - weight;
+    headingFaces.sort((a, b) => rank(a) - rank(b));
+    const headingFace = headingFaces[0];
     let headingFont;
     if (headingFace) {
         const { family, weight, url } = headingFace;

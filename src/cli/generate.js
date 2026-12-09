@@ -59,6 +59,7 @@ export async function run({ force = false } = {}) {
     }
     const fontTags = buildFontTags(mergedFonts, {
         preloadHeading: config.extensions?.['font-veil'] === true,
+        themeColors: mergedThemeColors,
     });
 
     const { rendered, styleText, scriptText, globalsCss } = renderAll(loaded, config, {
