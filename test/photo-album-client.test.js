@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 
+const placeholderSrc = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+
 class Classes {
     values = new Set();
     add(value) { this.values.add(value); }
@@ -25,6 +27,7 @@ class Element extends EventTarget {
         this.queries = new Map();
     }
     querySelector(selector) { return this.queries.get(selector) || null; }
+    getAttribute(name) { return name === 'src' ? this.src : this.attributes.get(name) ?? null; }
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
     removeAttribute(name) {
         this.attributes.delete(name);
@@ -36,8 +39,8 @@ class Element extends EventTarget {
 
 function viewerHarness() {
     const media = new Element();
-    const preview = new Element();
-    const image = new Element();
+    const preview = new Element({ src: placeholderSrc });
+    const image = new Element({ src: placeholderSrc });
     const progress = new Element();
     progress.hidden = true;
     const label = new Element();
@@ -100,7 +103,7 @@ test('photo viewer shows the chosen preview until its original has decoded', asy
     assert.equal(viewer.dialog.open, true);
     assert.equal(viewer.preview.src, 'preview-3-640.webp');
     assert.equal(viewer.media.style.values.get('--album-photo-ratio'), String(1600 / 900));
-    assert.equal(viewer.image.src, '');
+    assert.equal(viewer.image.src, placeholderSrc);
     assert.equal(viewer.label.textContent, 'Three');
     assert.equal(viewer.count.textContent, '3 / 3');
     assert.equal(viewer.media.attributes.get('aria-busy'), 'true');
@@ -111,6 +114,16 @@ test('photo viewer shows the chosen preview until its original has decoded', asy
     assert.equal(viewer.image.classList.contains('is-ready'), true);
     assert.equal(viewer.media.attributes.get('aria-busy'), 'false');
     assert.equal(viewer.progress.hidden, true);
+
+    viewer.next.dispatchEvent(new Event('click'));
+    assert.equal(viewer.preview.src, 'preview-1-640.webp');
+    assert.equal(viewer.image.src, placeholderSrc);
+    assert.equal(viewer.image.classList.contains('is-ready'), false);
+    assert.equal(viewer.progress.hidden, false);
+
+    await viewer.loaders[1].succeed();
+    assert.equal(viewer.image.src, 'original-1.jpg');
+    assert.equal(viewer.image.classList.contains('is-ready'), true);
 });
 
 test('photo viewer ignores stale loads and retains the preview on failure', async () => {
@@ -122,12 +135,12 @@ test('photo viewer ignores stale loads and retains the preview on failure', asyn
     assert.equal(viewer.preview.src, 'preview-2-640.webp');
 
     await viewer.loaders[0].succeed();
-    assert.equal(viewer.image.src, '');
+    assert.equal(viewer.image.src, placeholderSrc);
     assert.equal(viewer.progress.hidden, false);
 
     viewer.loaders[1].fail();
     assert.equal(viewer.preview.src, 'preview-2-640.webp');
-    assert.equal(viewer.image.src, '');
+    assert.equal(viewer.image.src, placeholderSrc);
     assert.equal(viewer.media.attributes.get('aria-busy'), 'false');
     assert.equal(viewer.progress.hidden, true);
 });

@@ -167,6 +167,8 @@
 
 * {
     box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .sr-only {
@@ -176,7 +178,7 @@
     padding: 0;
     margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
 }
@@ -221,21 +223,6 @@ h1, h2, h3, h4 {
 
 p {
     margin: 0;
-}
-
-::-webkit-scrollbar {
-    height: 8px;
-    width: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-    border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background-color: var(--scrollbar-thumb);
 }
 
 .wrap {
@@ -1238,7 +1225,6 @@ a.talks-player__cover:hover {
         border-radius: 0;
         padding: 0 0 .6rem;
         scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
     }
 
     .talks-rail__item {
@@ -1259,7 +1245,6 @@ a.talks-player__cover:hover {
     }
 
     .talks-rail__title {
-        -webkit-line-clamp: 2;
         font-size: .82rem;
     }
 }
@@ -1988,8 +1973,8 @@ a.talks-player__cover:hover {
         <button class="album-dialog__nav album-dialog__nav--prev" type="button" data-album-prev aria-label="Previous photo"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
         <figure>
             <span class="album-dialog__media" data-album-media aria-busy="false">
-                <img class="album-dialog__preview" data-album-preview alt="" aria-hidden="true">
-                <img class="album-dialog__image" data-album-image alt="">
+                <img class="album-dialog__preview" data-album-preview alt="" aria-hidden="true" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+                <img class="album-dialog__image" data-album-image alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
                 <span class="album-dialog__progress" data-album-progress role="progressbar" aria-label="Loading full-resolution photo" hidden></span>
             </span>
             <figcaption><span data-album-label></span><small data-album-count></small></figcaption>
@@ -2867,6 +2852,7 @@ if (document.readyState === 'loading') {
     const media = dialog.querySelector('[data-album-media]');
     const preview = dialog.querySelector('[data-album-preview]');
     const image = dialog.querySelector('[data-album-image]');
+    const placeholderSrc = image.getAttribute('src');
     const progress = dialog.querySelector('[data-album-progress]');
     const label = dialog.querySelector('[data-album-label]');
     const count = dialog.querySelector('[data-album-count]');
@@ -2893,7 +2879,7 @@ if (document.readyState === 'loading') {
         }
         preview.src = thumbnail.currentSrc || thumbnail.src;
         image.classList.remove('is-ready');
-        image.removeAttribute('src');
+        image.src = placeholderSrc;
         image.alt = photo.dataset.alt;
         label.textContent = photo.dataset.label;
         count.textContent = `${active + 1} / ${photos.length}`;

@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
+const emptyImage = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+
 export function previewWidths(columns) {
     const maximum = columns === 1 ? 1920 : columns === 2 ? 960 : 720;
     return [320, 640, 960, 1920].filter((width) => width <= maximum).concat(maximum).filter((width, index, values) => values.indexOf(width) === index);
@@ -73,8 +75,8 @@ export function render({ content, ctx }) {
         <button class="album-dialog__nav album-dialog__nav--prev" type="button" data-album-prev aria-label="Previous photo"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
         <figure>
             <span class="album-dialog__media" data-album-media aria-busy="false">
-                <img class="album-dialog__preview" data-album-preview alt="" aria-hidden="true">
-                <img class="album-dialog__image" data-album-image alt="">
+                <img class="album-dialog__preview" data-album-preview alt="" aria-hidden="true" src="${emptyImage}">
+                <img class="album-dialog__image" data-album-image alt="" src="${emptyImage}">
                 <span class="album-dialog__progress" data-album-progress role="progressbar" aria-label="Loading full-resolution photo" hidden></span>
             </span>
             <figcaption><span data-album-label></span><small data-album-count></small></figcaption>

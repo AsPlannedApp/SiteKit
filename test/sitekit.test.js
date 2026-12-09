@@ -216,10 +216,9 @@ test('photo viewer renders a preview-first loading surface without eagerly loadi
         ctx: buildAssetCtx('photo-album'),
     });
     assert.match(rendered.html, /data-album-media aria-busy="false"/);
-    assert.match(rendered.html, /data-album-preview alt="" aria-hidden="true"/);
+    assert.match(rendered.html, /data-album-preview alt="" aria-hidden="true" src="data:image\/gif;base64,/);
     assert.match(rendered.html, /data-album-progress role="progressbar" aria-label="Loading full-resolution photo" hidden/);
-    assert.match(rendered.html, /data-album-image alt=""/);
-    assert.doesNotMatch(rendered.html, /data-album-image[^>]+src=/);
+    assert.match(rendered.html, /data-album-image alt="" src="data:image\/gif;base64,/);
 });
 
 test('photo album generates WebP previews from a JPEG original', async (t) => {
