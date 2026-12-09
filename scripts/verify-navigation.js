@@ -36,6 +36,8 @@ try {
     const interrupted = await browser.newPage({ viewport: { width: 390, height: 900 } });
     await interrupted.route(/^https?:/, route => route.abort());
     await interrupted.addInitScript(() => {
+        window.actualFontsReady = document.fonts.ready;
+        window.addEventListener('pageshow', () => { window.hasShown = true; }, { once: true });
         Object.defineProperty(document.fonts, 'ready', { value: new Promise(resolve => { window.releaseFontWait = resolve; }) });
         const scrollIntoView = Element.prototype.scrollIntoView;
         window.anchorCorrections = [];
@@ -44,19 +46,30 @@ try {
             return scrollIntoView.apply(this, args);
         };
     });
-    for (const keyboard of [true, false]) {
+    for (const { keyboard, distance, expected } of [
+        { keyboard: false, distance: 24, expected: 1 },
+        { keyboard: true, distance: 24, expected: 0 },
+        { keyboard: false, distance: 80, expected: 0 },
+    ]) {
         await interrupted.goto(`${url}#blog`);
+        await interrupted.waitForFunction(() => window.hasShown);
+        await interrupted.evaluate(() => window.actualFontsReady);
+        await interrupted.waitForFunction(() => {
+            const top = document.querySelector('#blog').getBoundingClientRect().top;
+            return top >= 16 && top <= 35;
+        });
         if (keyboard) {
             await interrupted.keyboard.press('Shift');
         }
         // The scrollbar may move the page without emitting a pointer event.
-        await interrupted.evaluate(async () => {
-            scrollTo({ top: 80, behavior: 'instant' });
+        await interrupted.evaluate(async (distance) => {
+            scrollBy({ top: distance, behavior: 'instant' });
             await new Promise(resolve => requestAnimationFrame(resolve));
             window.releaseFontWait();
-        });
+        }, distance);
         await interrupted.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
-        assert.deepEqual(await interrupted.evaluate(() => window.anchorCorrections), []);
+        assert.equal(await interrupted.evaluate(() => window.anchorCorrections.length), expected,
+            `Unexpected correction with keyboard=${keyboard}, distance=${distance}`);
         await interrupted.goto('about:blank');
     }
     console.log('Navigation checked: resizing, keyboard, deep links, reload, history and interrupted correction');

@@ -18,8 +18,7 @@ function setupInitialAnchor() {
     if (!target) return;
 
     let cancelled = false;
-    let reachedAnchor = false;
-    let loadScrollY;
+    let anchorScrollY;
     const anchorTolerance = 64;
     const nearAnchor = () => Math.abs(target === document.body ? window.scrollY : target.getBoundingClientRect().top) <= anchorTolerance;
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'];
@@ -29,9 +28,10 @@ function setupInitialAnchor() {
     };
     const cancel = () => { cancelled = true; cleanup(); };
     const watchScroll = () => {
-        if (nearAnchor()) {
-            reachedAnchor = true;
-        } else if (reachedAnchor || (loadScrollY !== undefined && Math.abs(window.scrollY - loadScrollY) > anchorTolerance)) {
+        if (anchorScrollY === undefined && nearAnchor()) {
+            anchorScrollY = window.scrollY;
+        } else if (anchorScrollY !== undefined &&
+            (!nearAnchor() || Math.abs(window.scrollY - anchorScrollY) > anchorTolerance)) {
             cancel();
         }
     };
@@ -43,7 +43,7 @@ function setupInitialAnchor() {
             cancel();
             return;
         }
-        loadScrollY = window.scrollY;
+        watchScroll();
         if (document.fonts) await document.fonts.ready;
         // Wait for the sticky header measurement and the navigation mode update.
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
