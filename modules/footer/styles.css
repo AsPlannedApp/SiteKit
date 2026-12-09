@@ -91,7 +91,6 @@
 }
 
 .site-footer__badge--validator span {
-    color: var(--brand);
     font-size: 10px;
 }
 
