@@ -53,6 +53,11 @@ The command writes only `index.html` and its generated `assets/` tree to the ign
 
 The header, introduction, footer, metadata, fonts, and icons come automatically.
 
+In `modules/footer/content.json`, set `sitekitBadge` to `true` for the
+illustrated SiteKit credit and `validatorBadges` to `true` for the W3C HTML
+and CSS links. The validators use `seo.canonicalUrl` and are omitted when it
+is unset. The links open the checkers for the published page.
+
 ## Themes and finishing touches
 
 Choose the `default` or `asplanned` theme in `site.config.json`. Dark mode follows the visitor's system preference, can be changed from the header, and remembers their choice.

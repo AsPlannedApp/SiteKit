@@ -1,4 +1,6 @@
 {
+  "sitekitBadge": true,
+  "validatorBadges": true,
   "badges": [],
   "extraHtml": [
     "<a class=\"site-footer__badge\" href=\"mailto:alex.morgan@example.com\">alex.morgan@example.com</a>"

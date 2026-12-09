@@ -5,6 +5,8 @@
   "properties": {
     "name": { "type": "string" },
     "role": { "type": "string" },
+    "sitekitBadge": { "type": "boolean", "description": "Show the illustrated SiteKit credit." },
+    "validatorBadges": { "type": "boolean", "description": "Show W3C validator links when the site has a canonical URL." },
     "badges": {
       "type": "array",
       "items": {
