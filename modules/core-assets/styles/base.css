@@ -123,10 +123,6 @@ main .section {
     scroll-margin-top: clamp(20px, var(--header-h, 40px), 29px);
 }
 
-#top {
-    scroll-margin-top: var(--header-h, 20px);
-}
-
 .section-head {
     display: flex;
     align-items: baseline;

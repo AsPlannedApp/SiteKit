@@ -8,27 +8,29 @@
         return Boolean(link.querySelector('[data-nav-icon]'));
     });
     var frame = 0;
-    var writeFrame = 0;
 
     function syncNavigationMode() {
         frame = 0;
         if (!canUseIcons) return;
+        // Measure and apply the mode before the next paint.
+        nav.classList.remove('is-icons-only');
         var shouldUseIcons = nav.scrollWidth > nav.clientWidth + 1;
-        writeFrame = requestAnimationFrame(function () {
-            writeFrame = 0;
-            nav.classList.toggle('is-icons-only', shouldUseIcons);
-        });
+        nav.classList.toggle('is-icons-only', shouldUseIcons);
     }
 
     function scheduleSync() {
         if (frame) cancelAnimationFrame(frame);
-        if (writeFrame) cancelAnimationFrame(writeFrame);
-        nav.classList.remove('is-icons-only');
         frame = requestAnimationFrame(syncNavigationMode);
     }
 
     if ('ResizeObserver' in window) {
-        new ResizeObserver(scheduleSync).observe(headerInner);
+        var lastWidth;
+        new ResizeObserver(function (entries) {
+            var width = entries[0].contentRect.width;
+            if (width === lastWidth) return;
+            lastWidth = width;
+            scheduleSync();
+        }).observe(headerInner);
     } else {
         window.addEventListener('resize', scheduleSync, { passive: true });
     }

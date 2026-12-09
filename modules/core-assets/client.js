@@ -3,6 +3,46 @@
  * image-fallback / download-dropdown wiring join here as the modules that
  * need them land (press, code-activity). */
 
+function setupInitialAnchor() {
+    if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+    const hash = location.hash;
+    if (!hash) return;
+
+    let target;
+    try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch {
+        return;
+    }
+    if (!target) return;
+
+    let cancelled = false;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'];
+    const cleanup = () => events.forEach((event) => window.removeEventListener(event, cancel));
+    const cancel = () => { cancelled = true; cleanup(); };
+    events.forEach((event) => window.addEventListener(event, cancel, { passive: true }));
+
+    window.addEventListener('pageshow', async (event) => {
+        if (event.persisted || cancelled) {
+            cancel();
+            return;
+        }
+        if (document.fonts) await document.fonts.ready;
+        // Wait for the sticky header measurement and the navigation mode update.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        if (!cancelled && location.hash === hash) {
+            if (target === document.body) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            } else {
+                target.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }
+        }
+        cleanup();
+    }, { once: true });
+}
+
+setupInitialAnchor();
+
 function setupRevealOnScroll() {
     const items = document.querySelectorAll('[data-rv]');
     if (!items.length) return;
