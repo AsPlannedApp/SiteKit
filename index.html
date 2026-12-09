@@ -435,6 +435,7 @@ main .section {
     flex-wrap: wrap;
     align-items: center;
     gap: .5rem;
+    max-width: 100%;
 }
 
 .site-footer__badge {
@@ -445,6 +446,44 @@ main .section {
 .site-footer__badge img {
     max-width: 100%;
     display: block;
+}
+
+.site-footer__badge:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+}
+
+.site-footer__badge--sitekit,
+.site-footer__badge--validator {
+    width: 88px;
+    min-width: 0;
+    min-height: 24px;
+    aspect-ratio: 88 / 36;
+    align-items: center;
+    justify-content: center;
+}
+
+.site-footer__badge--sitekit img {
+    width: 100%;
+    height: auto;
+}
+
+.site-footer__badge--validator {
+    gap: 5px;
+    border-radius: 6px;
+    background: var(--surface-muted);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: var(--fg-body);
+    font: 700 12px/1 var(--font-body);
+    text-decoration: none;
+}
+
+.site-footer__badge--validator span {
+    font-size: 10px;
+}
+
+.site-footer__badge--validator:hover {
+    background: var(--surface-hover);
 }
 
 @media (max-width: 480px) {
@@ -2145,10 +2184,7 @@ a.talks-player__cover:hover {
 
 <footer class="site-footer">
     <div class="site-footer__inner">
-        <div>
-            <div class="site-footer__name">Built with <a class="site-footer__sitekit-link" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer">SiteKit</a></div>
-        </div>
-        <div class="site-footer__badges"><a class="site-footer__badge" href="mailto:alex.morgan@example.com">alex.morgan@example.com</a>
+        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge" href="mailto:alex.morgan@example.com">alex.morgan@example.com</a><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a>
         </div>
     </div>
 </footer>
