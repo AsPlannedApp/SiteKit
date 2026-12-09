@@ -466,21 +466,35 @@ main .section {
 }
 
 .site-footer__badge--validator {
-    gap: 5px;
+    border: 1px solid #657483;
     border-radius: 6px;
-    background: var(--surface-muted);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    color: var(--fg-body);
+    background: #263444;
+    color: #ffcc66;
     font: 700 12px/1 var(--font-body);
     text-decoration: none;
+    overflow: hidden;
+}
+
+.site-footer__badge--validator > * {
+    display: grid;
+    flex: 1;
+    align-self: stretch;
+    place-items: center;
+    font-weight: inherit;
 }
 
 .site-footer__badge--validator span {
-    font-size: 10px;
+    background: #edf5fc;
+    color: #005a9c;
+    text-shadow: 1px 1px #a6c9e8;
+}
+
+.site-footer__badge--validator strong {
+    text-shadow: 1px 1px #838b94;
 }
 
 .site-footer__badge--validator:hover {
-    background: var(--surface-hover);
+    background: #38495b;
 }
 
 @media (max-width: 480px) {
