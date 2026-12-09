@@ -78,6 +78,7 @@ Optional finishing touches live under `extensions`:
 - `dark-mode` adds the light/dark switch when the chosen theme supports it.
 - `og-meta` creates a social-sharing image. Set a real `seo.canonicalUrl` before publishing, or use `seo.ogImage` for your own image.
 - `favicon` and `app-icon` create browser and home-screen artwork. Replace their 1024×1024 source images, then generate again.
+- Set `extensions.font-veil` to `true` to show a brief blur while the theme's web heading font loads. The veil has a timeout and is skipped on system-font themes.
 
 ## A little more detail
 

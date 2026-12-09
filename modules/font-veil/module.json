@@ -1,0 +1,5 @@
+{
+  "id": "font-veil",
+  "kind": "extension",
+  "template": "./template.js"
+}

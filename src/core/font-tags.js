@@ -18,7 +18,61 @@
  * `families` shape: { <role>: { family: '<css font-family value>', files: [
  *   { file: '<name>.woff2', weight: 400, style: 'normal' }, ... ] } }
  */
-export function buildFontTags(fonts) {
+const headingWeight = 700;
+const maxWeight = 1000;
+
+function firstCssItem(value) {
+    let quote = '';
+    let depth = 0;
+    for (let index = 0; index < value.length; index += 1) {
+        const char = value[index];
+        if (char === '\\') {
+            index += 1;
+        } else if (quote) {
+            if (char === quote) quote = '';
+        } else if (char === '"' || char === "'") {
+            quote = char;
+        } else if (char === '(') {
+            depth += 1;
+        } else if (char === ')') {
+            depth -= 1;
+        } else if (char === ',' && depth === 0) {
+            return value.slice(0, index).trim();
+        }
+    }
+    return value.trim();
+}
+
+const cssFamilyName = (family = '') => firstCssItem(family).replace(/^['"]|['"]$/g, '');
+
+function resolveHeadingFamily(themeColors) {
+    const seen = new Set();
+    let value = firstCssItem(String(themeColors['--font-heading'] ?? ''));
+    while (value.startsWith('var(')) {
+        const variable = value.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]+))?\)$/);
+        if (!variable || seen.has(variable[1])) {
+            return '';
+        }
+        const [, name, fallback] = variable;
+        seen.add(name);
+        value = firstCssItem(String(themeColors[name] ?? fallback ?? ''));
+    }
+    return cssFamilyName(value);
+}
+
+function weightForHeading(weight) {
+    if (weight === 'normal') return 400;
+    if (weight === 'bold') return headingWeight;
+
+    const values = String(weight).trim().split(/\s+/).map(Number);
+    const [min, max = min] = values;
+    if (values.length > 2 || !(min >= 1 && max >= min && max <= maxWeight)) {
+        return null;
+    }
+    return Math.min(max, Math.max(min, headingWeight));
+}
+
+export function buildFontTags(fonts, { preloadHeading = false, themeColors } = {}) {
     const provider = fonts?.provider || 'system';
 
     if (provider === 'system' || !fonts) {
@@ -31,10 +85,14 @@ export function buildFontTags(fonts) {
 
     const faceRules = [];
     const preloadTags = [];
-    let firstFileSeen = false;
+    const preloadUrls = new Set();
+    const headingFaces = [];
+    const headingFamily = themeColors
+        ? resolveHeadingFamily(themeColors)
+        : cssFamilyName(families.heading?.family || families.body?.family);
 
-    for (const [role, def] of Object.entries(families)) {
-        const familyCssName = (def.family || '').split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+    for (const def of Object.values(families)) {
+        const familyCssName = cssFamilyName(def.family);
         for (const entry of def.files || []) {
             const url = baseUrl ? `${baseUrl}/${entry.file}` : entry.file;
             const weight = entry.weight || 400;
@@ -53,11 +111,30 @@ export function buildFontTags(fonts) {
             // theme should list its body-regular weight first) -- preloading
             // every weight would itself become a render-blocking-adjacent
             // performance regression.
-            if (!firstFileSeen) {
-                preloadTags.push(`    <link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin>`);
-                firstFileSeen = true;
+            if (!preloadUrls.size) {
+                preloadUrls.add(url);
+            }
+            if (preloadHeading && headingFamily && familyCssName.toLowerCase() === headingFamily.toLowerCase() && style === 'normal') {
+                const loadWeight = weightForHeading(weight);
+                if (loadWeight !== null) {
+                    // When descriptors tie, the browser tries the later face first.
+                    headingFaces.unshift({ family: familyCssName, weight: loadWeight, url });
+                }
             }
         }
+    }
+
+    const rank = ({ weight }) => weight >= headingWeight ? weight - headingWeight : maxWeight - weight;
+    headingFaces.sort((a, b) => rank(a) - rank(b));
+    const headingFace = headingFaces[0];
+    let headingFont;
+    if (headingFace) {
+        const { family, weight, url } = headingFace;
+        headingFont = { family, weight };
+        preloadUrls.add(url);
+    }
+    for (const url of preloadUrls) {
+        preloadTags.push(`    <link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin>`);
     }
 
     const headExtras = [];
@@ -70,5 +147,6 @@ export function buildFontTags(fonts) {
     return {
         headExtras,
         themeFontFaceCss: faceRules.join('\n\n'),
+        headingFont,
     };
 }
