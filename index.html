@@ -379,7 +379,7 @@ main .section {
 }
 
 .site-footer__inner {
-    max-width: 1160px;
+    max-width: 1096px;
     margin: 0 auto;
     display: flex;
     flex-wrap: wrap;
@@ -419,6 +419,19 @@ main .section {
     align-items: center;
     gap: .5rem;
     max-width: 100%;
+}
+
+.site-footer__badges:only-child {
+    width: 100%;
+}
+
+.site-footer__validators {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: inherit;
+    max-width: 100%;
+    margin-inline-start: auto;
 }
 
 .site-footer__badge {
@@ -981,8 +994,8 @@ main .section {
 .album-dialog::backdrop { background: rgba(0,0,0,.82); }
 .album-dialog[open] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; }
 .album-dialog figure { margin: 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
-.album-dialog__media { position: relative; display: grid; width: min(100%, calc((100vh - 7rem) * var(--album-photo-ratio, 1.3333))); aspect-ratio: var(--album-photo-ratio, 1.3333); min-width: 0; max-height: calc(100vh - 7rem); overflow: hidden; }
-.album-dialog__media img { grid-area: 1 / 1; display: block; width: 100%; height: 100%; object-fit: contain; }
+.album-dialog__media { position: relative; display: block; width: min(100%, calc((100vh - 7rem) * var(--album-photo-ratio, 1.3333))); aspect-ratio: var(--album-photo-ratio, 1.3333); min-width: 0; max-height: calc(100vh - 7rem); overflow: hidden; }
+.album-dialog__media img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
 .album-dialog__preview { z-index: 1; }
 .album-dialog__image { z-index: 2; opacity: 0; transition: opacity .24s ease; }
 .album-dialog__image.is-ready { opacity: 1; }
@@ -2166,7 +2179,7 @@ a.talks-player__cover:hover {
 
 <footer class="site-footer">
     <div class="site-footer__inner">
-        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge" href="mailto:alex.morgan@example.com">alex.morgan@example.com</a><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a>
+        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge" href="mailto:alex.morgan@example.com">alex.morgan@example.com</a><span class="site-footer__validators"><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a></span>
         </div>
     </div>
 </footer>

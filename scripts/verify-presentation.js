@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const url = pathToFileURL(path.resolve(process.argv[2] || 'index.html'));
+const options = { args: ['--allow-file-access-from-files'] };
+const browser = await chromium.launch({ ...options, channel: 'chrome' }).catch(() => chromium.launch(options));
+
+async function imageFrame(image) {
+    return image.evaluate(async (element) => {
+        await element.decode();
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const scale = Math.min(width / element.naturalWidth, height / element.naturalHeight);
+        return { x, y, width, height, top: y + (height - element.naturalHeight * scale) / 2 };
+    });
+}
+
+try {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+        const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+        await page.route(/^https?:/, route => route.abort());
+        await page.goto(url.href);
+        const footer = await page.locator('.site-footer__inner').evaluate((inner) => {
+            const [html, css] = inner.querySelectorAll('.site-footer__badge--validator');
+            return {
+                maxWidth: getComputedStyle(inner).maxWidth,
+                rightGap: inner.getBoundingClientRect().right - css.getBoundingClientRect().right,
+                rowDifference: html.getBoundingClientRect().top - css.getBoundingClientRect().top,
+            };
+        });
+        assert.equal(footer.maxWidth, '1096px');
+        assert.ok(Math.abs(footer.rightGap) < 1, JSON.stringify(footer));
+        assert.ok(Math.abs(footer.rowDifference) < 1, JSON.stringify(footer));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+
+        const photos = page.locator('[data-album-photo]');
+        for (const index of [0, 1]) {
+            const photo = photos.nth(index);
+            await photo.scrollIntoViewIfNeeded();
+            await photo.locator('img').evaluate(img => img.decode());
+            const original = fileURLToPath(new URL(await photo.getAttribute('data-src'), url));
+            const fixture = `https://sitekit.test/original-${index}`;
+            await photo.evaluate((element, source) => { element.dataset.src = source; }, fixture);
+            let release;
+            const gate = new Promise(resolve => { release = resolve; });
+            await page.route(fixture, async route => {
+                await gate;
+                await route.fulfill({ path: original });
+            });
+            await photo.click();
+            const preview = page.locator('[data-album-preview]');
+            const final = page.locator('[data-album-image]');
+            const before = await imageFrame(preview);
+            assert.equal(await page.locator('[data-album-media]').getAttribute('aria-busy'), 'true');
+            release();
+            await page.locator('[data-album-image].is-ready').waitFor();
+            const after = await imageFrame(final);
+            assert.deepEqual(
+                [after.x, after.y, after.width, after.height],
+                [before.x, before.y, before.width, before.height],
+            );
+            assert.ok(Math.abs(after.top - before.top) < 2, JSON.stringify({ before, after }));
+            await page.keyboard.press('Escape');
+            await page.locator('.album-dialog').waitFor({ state: 'hidden' });
+        }
+        console.log(`Footer and album frames checked at ${viewport.width}px`);
+        await page.close();
+    }
+} finally {
+    await browser.close();
+}

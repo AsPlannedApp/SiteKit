@@ -11,10 +11,11 @@ function validatorBadges(canonicalUrl) {
         ['HTML', 'https://validator.w3.org/nu/', { doc: canonicalUrl }],
         ['CSS', 'https://jigsaw.w3.org/css-validator/validator', { uri: canonicalUrl, warning: 'no' }],
     ];
-    return targets.map(([label, endpoint, params]) => {
+    const links = targets.map(([label, endpoint, params]) => {
         const href = escapeHtml(`${endpoint}?${new URLSearchParams(params)}`);
         return `<a class="site-footer__badge site-footer__badge--validator" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Validate ${label} with W3C"><span>W3C</span><strong>${label}</strong></a>`;
     }).join('');
+    return `<span class="site-footer__validators">${links}</span>`;
 }
 
 /**
