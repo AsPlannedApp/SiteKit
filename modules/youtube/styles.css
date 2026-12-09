@@ -206,7 +206,6 @@ a.talks-player__cover:hover {
         border-radius: 0;
         padding: 0 0 .6rem;
         scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
     }
 
     .talks-rail__item {
@@ -227,7 +226,6 @@ a.talks-player__cover:hover {
     }
 
     .talks-rail__title {
-        -webkit-line-clamp: 2;
         font-size: .82rem;
     }
 }

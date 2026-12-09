@@ -6,6 +6,7 @@
     const media = dialog.querySelector('[data-album-media]');
     const preview = dialog.querySelector('[data-album-preview]');
     const image = dialog.querySelector('[data-album-image]');
+    const placeholderSrc = image.getAttribute('src');
     const progress = dialog.querySelector('[data-album-progress]');
     const label = dialog.querySelector('[data-album-label]');
     const count = dialog.querySelector('[data-album-count]');
@@ -32,7 +33,7 @@
         }
         preview.src = thumbnail.currentSrc || thumbnail.src;
         image.classList.remove('is-ready');
-        image.removeAttribute('src');
+        image.src = placeholderSrc;
         image.alt = photo.dataset.alt;
         label.textContent = photo.dataset.label;
         count.textContent = `${active + 1} / ${photos.length}`;
