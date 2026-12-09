@@ -1816,9 +1816,9 @@ a.talks-player__cover:hover {
             <h1>Alex <span>Morgan</span></h1>
             <p>Personal Homepage</p>
             <div class="hero-cta">
-                <a class="btn btn-opposite btn-md" href="#blog"><i class="ti ti-writing-sign"></i><span data-cta-long>Read the Blog</span><span data-cta-short>Blog</span></a>
-                <a class="btn btn-ghost btn-md" href="mailto:alex.morgan@example.com"><i class="ti ti-mail"></i>Email</a>
-                <a class="btn btn-ghost btn-md" href="#git-contributions"><i class="ti ti-code"></i><span data-cta-long>View Code</span><span data-cta-short>Code</span></a>
+                <a class="btn btn-opposite btn-md" href="#blog"><i class="ti ti-writing-sign" aria-hidden="true"></i><span data-cta-long>Read the Blog</span><span data-cta-short>Blog</span></a>
+                <a class="btn btn-ghost btn-md" href="mailto:alex.morgan@example.com"><i class="ti ti-mail" aria-hidden="true"></i>Email</a>
+                <a class="btn btn-ghost btn-md" href="#git-contributions"><i class="ti ti-code" aria-hidden="true"></i><span data-cta-long>View Code</span><span data-cta-short>Code</span></a>
             </div>
         </div>
         <div id="issue-index">
@@ -2177,6 +2177,24 @@ a.talks-player__cover:hover {
  * belong to any single content module. Kept deliberately small;
  * image-fallback / download-dropdown wiring join here as the modules that
  * need them land (press, code-activity). */
+
+function setupIconPlaceholders() {
+    const root = document.documentElement;
+    if (getComputedStyle(root).getPropertyValue('--sitekit-icon-placeholders').trim() !== '1') return;
+    if (!document.fonts || typeof document.fonts.load !== 'function') return;
+
+    // Placeholders don't use Tabler, so request it explicitly. fonts.ready
+    // alone could resolve without downloading the otherwise-unused font.
+    document.fonts.load('1em "tabler-icons"').then((faces) => {
+        if (faces.length && faces.every((face) => face.status === 'loaded')) {
+            root.classList.add('sitekit-icons-ready');
+        }
+    }).catch(() => {
+        // The CSS placeholders remain usable when the font cannot load.
+    });
+}
+
+setupIconPlaceholders();
 
 function setupInitialAnchor() {
     const navigation = performance.getEntriesByType('navigation')[0];
@@ -3096,7 +3114,15 @@ if (document.readyState === 'loading') {
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             link.title = action.label;
-            link.innerHTML = `<i class="ti ${actionIcon(action.label)}"></i><span data-act-label>${action.label}</span>`;
+            link.setAttribute('aria-label', action.label);
+
+            const icon = document.createElement('i');
+            icon.className = `ti ${actionIcon(action.label)}`;
+            icon.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.setAttribute('data-act-label', '');
+            label.textContent = action.label;
+            link.append(icon, label);
             actionsEl.appendChild(link);
         });
 

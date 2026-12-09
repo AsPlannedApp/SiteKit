@@ -3,6 +3,24 @@
  * image-fallback / download-dropdown wiring join here as the modules that
  * need them land (press, code-activity). */
 
+function setupIconPlaceholders() {
+    const root = document.documentElement;
+    if (getComputedStyle(root).getPropertyValue('--sitekit-icon-placeholders').trim() !== '1') return;
+    if (!document.fonts || typeof document.fonts.load !== 'function') return;
+
+    // Placeholders don't use Tabler, so request it explicitly. fonts.ready
+    // alone could resolve without downloading the otherwise-unused font.
+    document.fonts.load('1em "tabler-icons"').then((faces) => {
+        if (faces.length && faces.every((face) => face.status === 'loaded')) {
+            root.classList.add('sitekit-icons-ready');
+        }
+    }).catch(() => {
+        // The CSS placeholders remain usable when the font cannot load.
+    });
+}
+
+setupIconPlaceholders();
+
 function setupInitialAnchor() {
     const navigation = performance.getEntriesByType('navigation')[0];
     if (navigation?.type === 'back_forward') return;

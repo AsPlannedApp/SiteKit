@@ -9,6 +9,7 @@ import { renderAll } from '../core/render-pipeline.js';
 import { buildDocument, GENERATED_MARKER_PREFIX } from '../core/html-shell.js';
 import { copyModuleAssets, copyThemeFonts, generateModuleAssets, removeInactiveModuleAssets } from '../core/asset-pipeline.js';
 import { buildIconSubset } from '../core/icon-subset.js';
+import { loadIconPlaceholders } from '../core/icon-placeholders.js';
 import { throwForProblems, validateGeneratedAssetContracts, validateModuleContent, validateReferencedAssets } from '../core/content-validation.js';
 
 const ROOT = process.cwd();
@@ -18,6 +19,7 @@ export async function run({ force = false } = {}) {
     const configPath = path.join(ROOT, 'site.config.json');
     const config = JSON.parse(readFileSync(configPath, 'utf8'));
     validateConfig(config);
+    const placeholders = loadIconPlaceholders(ROOT);
 
     const modulesRoot = path.join(ROOT, 'modules');
     const manifests = discoverModules(modulesRoot);
@@ -102,7 +104,7 @@ export async function run({ force = false } = {}) {
     const coreAssetsModule = loaded.find((m) => m.id === 'core-assets');
     let iconSubsetInfo = '(none)';
     if (coreAssetsModule) {
-        const subset = buildIconSubset({ rendered, loadedModules: loaded, coreAssetsDir: coreAssetsModule.dir });
+        const subset = buildIconSubset({ rendered, loadedModules: loaded, coreAssetsDir: coreAssetsModule.dir, placeholders });
         if (subset) {
             const { cssText, woff2Buffer } = await subset.build();
             const fontsOutDir = path.join(ROOT, 'assets', 'core-assets', 'fonts');

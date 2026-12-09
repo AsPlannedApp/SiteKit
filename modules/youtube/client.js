@@ -162,7 +162,15 @@
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             link.title = action.label;
-            link.innerHTML = `<i class="ti ${actionIcon(action.label)}"></i><span data-act-label>${action.label}</span>`;
+            link.setAttribute('aria-label', action.label);
+
+            const icon = document.createElement('i');
+            icon.className = `ti ${actionIcon(action.label)}`;
+            icon.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.setAttribute('data-act-label', '');
+            label.textContent = action.label;
+            link.append(icon, label);
             actionsEl.appendChild(link);
         });
 

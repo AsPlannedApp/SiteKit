@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import subsetFont from 'subset-font';
+import { buildPlaceholderCss } from './icon-placeholders.js';
 
 const ICON_CLASS_RE = /\bti-[a-z0-9-]+\b/g;
 
@@ -24,7 +25,7 @@ const CSS_HEADER = `/*!
  * callers should treat that as "nothing to do", not an error, since a site
  * that disables core-assets simply has no icon font to subset.
  */
-export function buildIconSubset({ rendered, loadedModules, coreAssetsDir }) {
+export function buildIconSubset({ rendered, loadedModules, coreAssetsDir, placeholders = null }) {
     const fontPath = path.join(coreAssetsDir, 'assets', 'fonts', 'tabler-icons-full.woff2');
     const mapPath = path.join(coreAssetsDir, 'assets', 'fonts', 'tabler-icons-map.json');
     if (!existsSync(fontPath) || !existsSync(mapPath)) return null;
@@ -58,10 +59,10 @@ export function buildIconSubset({ rendered, loadedModules, coreAssetsDir }) {
             );
             const cssText =
                 `${CSS_HEADER}\n` +
-                `@font-face{font-family:"tabler-icons";font-style:normal;font-weight:400;font-display:swap;src:url("./tabler-icons-subset.woff2") format("woff2")}\n` +
+                (placeholders?.previewOnly ? '' : `@font-face{font-family:"tabler-icons";font-style:normal;font-weight:400;font-display:swap;src:url("./tabler-icons-subset.woff2") format("woff2")}\n`) +
                 `.ti{font-family:"tabler-icons" !important;speak:none;font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}\n` +
                 rules.join('\n') +
-                '\n';
+                '\n' + buildPlaceholderCss(placeholders, sortedNames);
 
             return { cssText, woff2Buffer: subsetBuffer };
         },
