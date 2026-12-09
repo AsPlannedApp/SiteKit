@@ -18,7 +18,10 @@
  * `families` shape: { <role>: { family: '<css font-family value>', files: [
  *   { file: '<name>.woff2', weight: 400, style: 'normal' }, ... ] } }
  */
-export function buildFontTags(fonts) {
+const headingWeight = 700;
+const cssFamilyName = (family = '') => family.split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+
+export function buildFontTags(fonts, { preloadHeading = false } = {}) {
     const provider = fonts?.provider || 'system';
 
     if (provider === 'system' || !fonts) {
@@ -31,10 +34,12 @@ export function buildFontTags(fonts) {
 
     const faceRules = [];
     const preloadTags = [];
-    let firstFileSeen = false;
+    const preloadUrls = new Set();
+    const headingFaces = [];
+    const headingFamily = cssFamilyName(families.heading?.family || families.body?.family);
 
-    for (const [role, def] of Object.entries(families)) {
-        const familyCssName = (def.family || '').split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+    for (const def of Object.values(families)) {
+        const familyCssName = cssFamilyName(def.family);
         for (const entry of def.files || []) {
             const url = baseUrl ? `${baseUrl}/${entry.file}` : entry.file;
             const weight = entry.weight || 400;
@@ -53,11 +58,25 @@ export function buildFontTags(fonts) {
             // theme should list its body-regular weight first) -- preloading
             // every weight would itself become a render-blocking-adjacent
             // performance regression.
-            if (!firstFileSeen) {
-                preloadTags.push(`    <link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin>`);
-                firstFileSeen = true;
+            if (!preloadUrls.size) {
+                preloadUrls.add(url);
+            }
+            if (preloadHeading && headingFamily && familyCssName === headingFamily && style === 'normal') {
+                headingFaces.push({ family: familyCssName, weight, url });
             }
         }
+    }
+
+    headingFaces.sort((a, b) => a.weight - b.weight);
+    const headingFace = headingFaces.find(({ weight }) => weight >= headingWeight) || headingFaces.at(-1);
+    let headingFont;
+    if (headingFace) {
+        const { family, weight, url } = headingFace;
+        headingFont = { family, weight };
+        preloadUrls.add(url);
+    }
+    for (const url of preloadUrls) {
+        preloadTags.push(`    <link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin>`);
     }
 
     const headExtras = [];
@@ -70,5 +89,6 @@ export function buildFontTags(fonts) {
     return {
         headExtras,
         themeFontFaceCss: faceRules.join('\n\n'),
+        headingFont,
     };
 }

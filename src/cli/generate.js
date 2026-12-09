@@ -57,10 +57,13 @@ export async function run({ force = false } = {}) {
         const copiedBaseUrl = copyThemeFonts(path.join(ROOT, 'themes'), config.theme.preset, ROOT);
         if (copiedBaseUrl) mergedFonts.baseUrl = copiedBaseUrl;
     }
-    const fontTags = buildFontTags(mergedFonts);
+    const fontTags = buildFontTags(mergedFonts, {
+        preloadHeading: config.extensions?.['font-veil'] === true,
+    });
 
     const { rendered, styleText, scriptText, globalsCss } = renderAll(loaded, config, {
         themeColors: mergedThemeColors,
+        headingFont: fontTags.headingFont,
     });
     throwForProblems(validateReferencedAssets(loaded));
 

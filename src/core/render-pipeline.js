@@ -81,7 +81,7 @@ function buildThemableOverridesCss(loadedModules, config, themeColors) {
     return chunks.join('\n\n');
 }
 
-export function renderAll(loadedModules, config, { alwaysIncludeClient = () => true, themeColors = {} } = {}) {
+export function renderAll(loadedModules, config, { alwaysIncludeClient = () => true, themeColors = {}, headingFont } = {}) {
     const sections = collectSections(loadedModules, config);
 
     const rendered = [];
@@ -99,7 +99,7 @@ export function renderAll(loadedModules, config, { alwaysIncludeClient = () => t
 
         if (mod.template && typeof mod.template.render === 'function') {
             const ctx = { ...mod.ctx, sections };
-            const result = mod.template.render({ content: mod.content, config, ctx, themeColors });
+            const result = mod.template.render({ content: mod.content, config, ctx, themeColors, headingFont });
             rendered.push({ id: mod.id, kind: mod.manifest.kind, ...result });
         }
     }
