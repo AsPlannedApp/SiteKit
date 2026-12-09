@@ -63,7 +63,7 @@ test('heading aliases preserve fallback stacks and clamp to supported weights', 
         preloadHeading: true,
         themeColors: {
             '--font-heading': 'var(--heading)',
-            '--heading': 'var(--missing, var(--brand-heading)), system-ui',
+            '--heading': 'var(--missing, var(\n--brand-heading)), system-ui',
             '--brand-heading': '"Example Heading"',
         },
     });

@@ -49,7 +49,7 @@ function resolveHeadingFamily(themeColors) {
     const seen = new Set();
     let value = firstCssItem(String(themeColors['--font-heading'] ?? ''));
     while (value.startsWith('var(')) {
-        const variable = value.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+        const variable = value.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]+))?\)$/);
         if (!variable || seen.has(variable[1])) {
             return '';
         }
