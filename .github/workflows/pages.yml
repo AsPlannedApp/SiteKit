@@ -19,7 +19,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.retry_deployment.outputs.page_url || steps.deployment.outputs.page_url }}
+      url: ${{ steps.retry_deployment.outcome == 'success' && steps.retry_deployment.outputs.page_url || steps.deployment.outcome == 'success' && steps.deployment.outputs.page_url || '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

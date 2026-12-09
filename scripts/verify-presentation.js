@@ -37,13 +37,24 @@ try {
             const identity = document.createElement('div');
             identity.className = 'site-footer__name';
             identity.textContent = 'Example person with a custom footer';
+            const extra = inner.querySelector('.site-footer__badges > a[href^="mailto:"]');
+            if (extra) extra.style.display = 'none';
             inner.prepend(identity);
+            const badges = inner.querySelector('.site-footer__badges');
             const css = inner.querySelector('.site-footer__badge--validator:last-child');
-            const rightGap = inner.getBoundingClientRect().right - css.getBoundingClientRect().right;
+            const gap = () => inner.getBoundingClientRect().right - css.getBoundingClientRect().right;
+            const rightGap = gap();
+            const wrapped = css.getBoundingClientRect().top >= identity.getBoundingClientRect().bottom;
+            badges.style.marginInlineStart = '0';
+            const gapWithoutMargin = gap();
+            badges.style.removeProperty('margin-inline-start');
             identity.remove();
-            return rightGap;
+            if (extra) extra.style.removeProperty('display');
+            return { rightGap, wrapped, gapWithoutMargin };
         });
-        assert.ok(Math.abs(named) < 1, `Named footer badge ends ${named}px from the right edge`);
+        assert.ok(Math.abs(named.rightGap) < 1, `Named footer badge ends ${named.rightGap}px from the right edge`);
+        assert.equal(named.wrapped, viewport.width === 390, 'Named footer verifies a wrapped row at mobile width');
+        if (named.wrapped) assert.ok(named.gapWithoutMargin > 1, 'Wrapped row must exercise the auto margin');
 
         const photos = page.locator('[data-album-photo]');
         for (const index of [0, 1]) {
