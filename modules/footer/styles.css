@@ -97,8 +97,8 @@
 .site-footer__badge--validator {
     border: 1px solid #657483;
     border-radius: 6px;
-    background: #263444;
-    color: #ffcc66;
+    background: #ffcc66;
+    color: #34383d;
     font: 700 12px/1 var(--font-body);
     text-decoration: none;
     overflow: hidden;
@@ -113,17 +113,17 @@
 }
 
 .site-footer__badge--validator span {
-    background: #edf5fc;
+    background: #fafafa;
     color: #005a9c;
     text-shadow: 1px 1px #a6c9e8;
 }
 
 .site-footer__badge--validator strong {
-    text-shadow: 1px 1px #838b94;
+    text-shadow: 1px 1px #d4d4d4;
 }
 
 .site-footer__badge--validator:hover {
-    background: #38495b;
+    background: #f3bd50;
 }
 
 @media (max-width: 480px) {
