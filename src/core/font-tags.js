@@ -19,11 +19,35 @@
  *   { file: '<name>.woff2', weight: 400, style: 'normal' }, ... ] } }
  */
 const headingWeight = 700;
-const cssFamilyName = (family = '') => family.split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+const maxWeight = 1000;
+
+function firstCssItem(value) {
+    let quote = '';
+    let depth = 0;
+    for (let index = 0; index < value.length; index += 1) {
+        const char = value[index];
+        if (char === '\\') {
+            index += 1;
+        } else if (quote) {
+            if (char === quote) quote = '';
+        } else if (char === '"' || char === "'") {
+            quote = char;
+        } else if (char === '(') {
+            depth += 1;
+        } else if (char === ')') {
+            depth -= 1;
+        } else if (char === ',' && depth === 0) {
+            return value.slice(0, index).trim();
+        }
+    }
+    return value.trim();
+}
+
+const cssFamilyName = (family = '') => firstCssItem(family).replace(/^['"]|['"]$/g, '');
 
 function resolveHeadingFamily(themeColors) {
     const seen = new Set();
-    let value = String(themeColors['--font-heading'] ?? '').trim();
+    let value = firstCssItem(String(themeColors['--font-heading'] ?? ''));
     while (value.startsWith('var(')) {
         const variable = value.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
         if (!variable || seen.has(variable[1])) {
@@ -31,7 +55,7 @@ function resolveHeadingFamily(themeColors) {
         }
         const [, name, fallback] = variable;
         seen.add(name);
-        value = String(themeColors[name] ?? fallback ?? '').trim();
+        value = firstCssItem(String(themeColors[name] ?? fallback ?? ''));
     }
     return cssFamilyName(value);
 }
@@ -42,7 +66,7 @@ function weightForHeading(weight) {
 
     const values = String(weight).trim().split(/\s+/).map(Number);
     const [min, max = min] = values;
-    if (values.length > 2 || !(min >= 1 && max >= min && max <= 1000)) {
+    if (values.length > 2 || !(min >= 1 && max >= min && max <= maxWeight)) {
         return null;
     }
     return Math.min(max, Math.max(min, headingWeight));
@@ -100,7 +124,7 @@ export function buildFontTags(fonts, { preloadHeading = false, themeColors } = {
         }
     }
 
-    const rank = ({ weight }) => weight >= headingWeight ? weight - headingWeight : 1000 - weight;
+    const rank = ({ weight }) => weight >= headingWeight ? weight - headingWeight : maxWeight - weight;
     headingFaces.sort((a, b) => rank(a) - rank(b));
     const headingFace = headingFaces[0];
     let headingFont;

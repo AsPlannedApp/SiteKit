@@ -56,3 +56,17 @@ test('variable heading faces request a single weight and preload the later match
     assert.match(tags.headExtras.join('\n'), /https:\/\/example\.com\/fonts\/later\.woff2/);
     assert.doesNotMatch(tags.headExtras.join('\n'), /first\.woff2/);
 });
+
+test('heading aliases preserve fallback stacks and clamp to supported weights', () => {
+    const face = { ...heading, files: [{ file: 'heading.woff2', weight: '300 600' }] };
+    const tags = buildFontTags({ ...fonts, families: { body, heading: face } }, {
+        preloadHeading: true,
+        themeColors: {
+            '--font-heading': 'var(--heading)',
+            '--heading': 'var(--missing, var(--brand-heading)), system-ui',
+            '--brand-heading': '"Example Heading"',
+        },
+    });
+    assert.deepEqual(tags.headingFont, { family: 'Example Heading', weight: 600 });
+    assert.match(tags.headExtras.join('\n'), /heading\.woff2/);
+});
