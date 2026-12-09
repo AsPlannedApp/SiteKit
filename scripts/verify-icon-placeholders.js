@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { buildIconSubset } from '../src/core/icon-subset.js';
 import { loadIconPlaceholders } from '../src/core/icon-placeholders.js';
 
 // Serve generated assets through routing: no local server or external data needed.
@@ -13,26 +14,29 @@ const config = {
     ...configured,
     icons: { 'ti-brand-github': '👩🏽‍💻', ...configured?.icons },
 };
-const renderedHtml = await readFile(path.join(root, 'index.html'), 'utf8');
-const styles = {};
-for (const previewOnly of [false, true]) {
-    styles[previewOnly] = await buildIconSubset({
-        rendered: [{ html: renderedHtml }], loadedModules: [],
-        coreAssetsDir: path.join(root, 'modules/core-assets'),
-        placeholders: { ...config, previewOnly },
-    }).build();
+const scratch = await mkdtemp(path.join(os.tmpdir(), 'sitekit-icon-browser-'));
+const fixture = (previewOnly) => path.join(scratch, previewOnly ? 'preview' : 'normal');
+const offlineFetch = 'data:text/javascript,globalThis.fetch%3Dasync()%3D%3E%7Bthrow%20new%20Error(%22Offline%20fixture%22)%7D';
+async function generateFixture(previewOnly) {
+    const dir = fixture(previewOnly);
+    await mkdir(dir);
+    for (const source of ['modules', 'themes', 'package.json', 'site.config.json']) {
+        await symlink(path.join(root, source), path.join(dir, source));
+    }
+    await writeFile(path.join(dir, 'icon-placeholders.json'), JSON.stringify({ ...config, previewOnly }));
+    execFileSync(process.execPath, ['--import', offlineFetch, path.join(root, 'bin/cli.js'), 'generate'], { cwd: dir, stdio: 'pipe' });
+    execFileSync(process.execPath, [path.join(root, 'scripts/build-pages.js')], { cwd: dir, stdio: 'pipe' });
 }
+
 let browser;
-try {
-    browser = await chromium.launch({ channel: 'chrome' });
-} catch {
-    browser = await chromium.launch();
-}
 const content = (page, selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el, '::before').content);
 const github = '.ti-brand-github';
 const ready = (page) => page.locator('html').evaluate((el) => el.classList.contains('sitekit-icons-ready'));
 
 try {
+    await generateFixture(false);
+    await generateFixture(true);
+    browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
     for (const mode of ['preview', 'delayed', 'failed', 'no-js', 'no-font-api', 'loaded']) {
         const context = await browser.newContext({ javaScriptEnabled: mode !== 'no-js', colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
         const page = await context.newPage();
@@ -44,19 +48,18 @@ try {
         await context.route('**/*', async (route) => {
             const url = new URL(route.request().url());
             if (url.origin !== 'http://sitekit.test') return route.abort();
-            if (url.pathname.endsWith('tabler-icons-subset.min.css')) {
-                return route.fulfill({ body: styles[mode === 'preview'].cssText, contentType: 'text/css' });
-            }
             if (url.pathname.endsWith('tabler-icons-subset.woff2')) {
                 fontRequests++;
                 if (mode === 'failed') return route.abort();
                 if (mode === 'delayed') await fontGate;
-                return route.fulfill({ body: styles[false].woff2Buffer, contentType: 'font/woff2' });
             }
             const file = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
             const types = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.js': 'text/javascript' };
             try {
-                await route.fulfill({ body: await readFile(path.join(root, file)), contentType: types[path.extname(file)] || 'application/octet-stream' });
+                const dist = path.join(fixture(mode === 'preview'), 'dist');
+                const asset = path.resolve(dist, file);
+                if (!asset.startsWith(`${dist}${path.sep}`)) return route.abort();
+                await route.fulfill({ body: await readFile(asset), contentType: types[path.extname(file)] || 'application/octet-stream' });
             } catch {
                 await route.fulfill({ status: 404, body: '' });
             }
@@ -65,6 +68,22 @@ try {
             await page.addInitScript(() => Object.defineProperty(document, 'fonts', { value: undefined }));
         }
         await page.goto('http://sitekit.test/', { waitUntil: 'domcontentloaded' });
+        if (mode === 'preview' || mode === 'failed') {
+            const talks = JSON.parse(await page.locator('#talks-data').textContent());
+            const actionNames = new Set();
+            for (const [index, talk] of talks.entries()) {
+                if (!talk.actions?.length) continue;
+                await page.locator('.talks-rail__item').nth(index).click();
+                for (const { label } of talk.actions) {
+                    const link = page.locator('#talks-player-actions').getByRole('link', { name: label, exact: true }).first();
+                    assert.ok(await link.isVisible(), `Missing accessible action name: ${label}`);
+                    assert.equal(await link.locator('i').getAttribute('aria-hidden'), 'true');
+                    actionNames.add(label);
+                }
+                if (actionNames.size >= 2) break;
+            }
+            assert.ok(actionNames.size >= 1, 'A video action should be available to test');
+        }
         if (mode !== 'loaded') {
             assert.equal(await ready(page), false, mode);
             assert.equal(await content(page, github), JSON.stringify(config.icons['ti-brand-github']), mode);
@@ -151,5 +170,6 @@ try {
         console.log(`Icon placeholders: ${mode} OK`);
     }
 } finally {
-    await browser.close();
+    await browser?.close();
+    await rm(scratch, { recursive: true, force: true });
 }

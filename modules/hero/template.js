@@ -8,7 +8,7 @@ export function summary() {
 
 function renderCta(cta) {
     const variantClass = cta.variant === 'ghost' ? 'btn-ghost' : 'btn-opposite';
-    const icon = cta.icon ? `<i class="ti ${escapeHtml(cta.icon)}"></i>` : '';
+    const icon = cta.icon ? `<i class="ti ${escapeHtml(cta.icon)}" aria-hidden="true"></i>` : '';
     const target = cta.external ? ' target="_blank" rel="noopener"' : '';
     const label = cta.shortLabel
         ? `<span data-cta-long>${escapeHtml(cta.label)}</span><span data-cta-short>${escapeHtml(cta.shortLabel)}</span>`
