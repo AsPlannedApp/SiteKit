@@ -2194,9 +2194,10 @@ a.talks-player__cover:hover {
  * need them land (press, code-activity). */
 
 function setupInitialAnchor() {
-    if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+    const navigation = performance.getEntriesByType('navigation')[0];
+    if (navigation?.type === 'back_forward') return;
     const hash = location.hash;
-    if (!hash) return;
+    if (!hash || hash.includes(':~:') || navigation?.name.split('#')[1]?.includes(':~:')) return;
 
     let target;
     try {
@@ -2207,20 +2208,39 @@ function setupInitialAnchor() {
     if (!target) return;
 
     let cancelled = false;
+    let reachedAnchor = false;
+    let loadScrollY;
+    const anchorTolerance = 64;
+    const nearAnchor = () => Math.abs(target === document.body ? window.scrollY : target.getBoundingClientRect().top) <= anchorTolerance;
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'];
-    const cleanup = () => events.forEach((event) => window.removeEventListener(event, cancel));
+    const cleanup = () => {
+        events.forEach((event) => window.removeEventListener(event, cancel));
+        window.removeEventListener('scroll', watchScroll);
+    };
     const cancel = () => { cancelled = true; cleanup(); };
+    const watchScroll = () => {
+        if (nearAnchor()) {
+            reachedAnchor = true;
+        } else if (reachedAnchor || (loadScrollY !== undefined && Math.abs(window.scrollY - loadScrollY) > anchorTolerance)) {
+            cancel();
+        }
+    };
     events.forEach((event) => window.addEventListener(event, cancel, { passive: true }));
+    window.addEventListener('scroll', watchScroll, { passive: true });
 
     window.addEventListener('pageshow', async (event) => {
         if (event.persisted || cancelled) {
             cancel();
             return;
         }
+        loadScrollY = window.scrollY;
         if (document.fonts) await document.fonts.ready;
         // Wait for the sticky header measurement and the navigation mode update.
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        if (!cancelled && location.hash === hash) {
+        // Direct links already use native fragment scrolling. Only adjust a
+        // nearby target so a scrollbar drag or text match elsewhere wins.
+        const mayAlign = nearAnchor() || navigation?.type === 'reload';
+        if (!cancelled && mayAlign && location.hash === hash) {
             if (target === document.body) {
                 window.scrollTo({ top: 0, behavior: 'instant' });
             } else {
