@@ -33,6 +33,17 @@ try {
         assert.ok(Math.abs(footer.rightGap) < 1, JSON.stringify(footer));
         assert.ok(Math.abs(footer.rowDifference) < 1, JSON.stringify(footer));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+        const named = await page.locator('.site-footer__inner').evaluate((inner) => {
+            const identity = document.createElement('div');
+            identity.className = 'site-footer__name';
+            identity.textContent = 'Example person with a custom footer';
+            inner.prepend(identity);
+            const css = inner.querySelector('.site-footer__badge--validator:last-child');
+            const rightGap = inner.getBoundingClientRect().right - css.getBoundingClientRect().right;
+            identity.remove();
+            return rightGap;
+        });
+        assert.ok(Math.abs(named) < 1, `Named footer badge ends ${named}px from the right edge`);
 
         const photos = page.locator('[data-album-photo]');
         for (const index of [0, 1]) {
