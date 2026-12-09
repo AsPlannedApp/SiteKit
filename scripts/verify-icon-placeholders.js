@@ -17,6 +17,7 @@ const config = {
 const scratch = await mkdtemp(path.join(os.tmpdir(), 'sitekit-icon-browser-'));
 const fixture = (previewOnly) => path.join(scratch, previewOnly ? 'preview' : 'normal');
 const offlineFetch = 'data:text/javascript,globalThis.fetch%3Dasync()%3D%3E%7Bthrow%20new%20Error(%22Offline%20fixture%22)%7D';
+const videoActions = ['Watch full interview', 'Download the presentation slides', 'Read the complete transcript'];
 async function generateFixture(previewOnly) {
     const dir = fixture(previewOnly);
     await mkdir(dir);
@@ -59,7 +60,18 @@ try {
                 const dist = path.join(fixture(mode === 'preview'), 'dist');
                 const asset = path.resolve(dist, file);
                 if (!asset.startsWith(`${dist}${path.sep}`)) return route.abort();
-                await route.fulfill({ body: await readFile(asset), contentType: types[path.extname(file)] || 'application/octet-stream' });
+                let body = await readFile(asset);
+                if (file === 'index.html' && (mode === 'preview' || mode === 'failed')) {
+                    body = body.toString('utf8').replace(
+                        /(<script type="application\/json" id="talks-data">)([^<]+)(<\/script>)/,
+                        (_, start, data, end) => {
+                            const talks = JSON.parse(data);
+                            talks[0].actions = videoActions.map(label => ({ label, href: 'https://example.test/video' }));
+                            return start + JSON.stringify(talks).replaceAll('<', '\\u003c') + end;
+                        },
+                    );
+                }
+                await route.fulfill({ body, contentType: types[path.extname(file)] || 'application/octet-stream' });
             } catch {
                 await route.fulfill({ status: 404, body: '' });
             }
@@ -79,6 +91,7 @@ try {
                 return last.left >= bounds.left - 1 && last.right <= bounds.right + 1;
             }), 'the last destination must be reachable by scrolling');
             const ctas = page.locator('.hero-cta a:has(i)');
+            assert.ok(await ctas.count(), 'the fixture must have an icon-bearing hero CTA');
             for (const cta of await ctas.all()) {
                 const icon = cta.locator('i');
                 assert.equal(await icon.getAttribute('aria-hidden'), 'true');
@@ -99,7 +112,14 @@ try {
                 }
                 if (actionNames.size >= 2) break;
             }
-            assert.ok(actionNames.size >= 1, 'A video action should be available to test');
+            assert.deepEqual([...actionNames], videoActions);
+            assert.ok(await page.locator('.talks-player__actions').evaluate((actions) => {
+                const bounds = actions.closest('.talks-player__meta').getBoundingClientRect();
+                return [...actions.children].every(link => {
+                    const box = link.getBoundingClientRect();
+                    return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+                });
+            }), 'every labeled action must fit inside the player');
         }
         if (mode !== 'loaded') {
             assert.equal(await ready(page), false, mode);

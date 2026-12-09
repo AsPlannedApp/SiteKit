@@ -52,6 +52,9 @@ export function buildPlaceholderCss(config, usedNames) {
         `${pending} .site-nav.is-icons-only{justify-content:flex-start}`,
         `${pending} .site-nav.is-icons-only [data-nav-label],${pending} [data-act-label]{display:inline}`,
         `${pending} .site-nav.is-icons-only [data-nav-icon]{display:none}`,
+        `@media(max-width:600px){${pending} .talks-player__actions{max-width:100%;min-width:0;flex-shrink:1}` +
+            `${pending} .talks-player__actions .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}` +
+            `${pending} .talks-player__actions .btn .ti{flex:none}}`,
         `${pending}[data-theme="dark"] .ti:before{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--fg-body) 65%,transparent))}`,
         `@media(prefers-color-scheme:dark){${pending}:not([data-theme="light"]):not([data-theme="dark"]) .ti:before{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--fg-body) 65%,transparent))}}`,
         ...usedNames.filter((name) => Object.hasOwn(config.icons, `ti-${name}`)).map((name) =>
