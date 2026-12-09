@@ -2196,6 +2196,7 @@ a.talks-player__cover:hover {
 function setupInitialAnchor() {
     const navigation = performance.getEntriesByType('navigation')[0];
     if (navigation?.type === 'back_forward') return;
+    const isReload = navigation?.type === 'reload';
     const hash = location.hash;
     if (!hash || hash.includes(':~:') || navigation?.name.split('#')[1]?.includes(':~:')) return;
 
@@ -2226,20 +2227,29 @@ function setupInitialAnchor() {
         }
     };
     events.forEach((event) => window.addEventListener(event, cancel, { passive: true }));
-    window.addEventListener('scroll', watchScroll, { passive: true });
+    const watchViewport = () => window.addEventListener('scroll', watchScroll, { passive: true });
+    const afterLayout = () => new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    if (!isReload) watchViewport();
 
     window.addEventListener('pageshow', async (event) => {
         if (event.persisted || cancelled) {
             cancel();
             return;
         }
+        if (isReload) {
+            // History restoration can emit scroll after pageshow on reload.
+            await afterLayout();
+            if (cancelled) return;
+            watchViewport();
+        }
         watchScroll();
         if (document.fonts) await document.fonts.ready;
         // Wait for the sticky header measurement and the navigation mode update.
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await afterLayout();
         // Direct links already use native fragment scrolling. Only adjust a
         // nearby target so a scrollbar drag or text match elsewhere wins.
-        const mayAlign = nearAnchor() || navigation?.type === 'reload';
+        const mayAlign = nearAnchor() || isReload;
         if (!cancelled && mayAlign && location.hash === hash) {
             if (target === document.body) {
                 window.scrollTo({ top: 0, behavior: 'instant' });
