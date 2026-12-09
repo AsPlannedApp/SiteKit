@@ -86,6 +86,9 @@ Add `icon-placeholders.json` beside `site.config.json` to show emoji while the
 Tabler icon font loads. Use a generic fallback and override individual Tabler
 classes as needed.
 
+The public demo includes a mapping for its icons. Remove the file to use
+Tabler alone.
+
 ```json
 {
   "fallback": "▫️",
