@@ -1,0 +1,31 @@
+{
+  "previewOnly": false,
+  "fallback": "🔹",
+  "icons": {
+    "ti-activity-heartbeat": "💓",
+    "ti-api": "🔌",
+    "ti-arrow-up-right": "↗️",
+    "ti-article": "📝",
+    "ti-brand-github": "🐙",
+    "ti-brand-gitlab": "🦊",
+    "ti-brand-youtube": "🎬️",
+    "ti-briefcase": "💼",
+    "ti-calendar-stats": "📊",
+    "ti-certificate": "🎓",
+    "ti-chevron-left": "◀️",
+    "ti-chevron-right": "▶️",
+    "ti-code": "💻",
+    "ti-download": "📥",
+    "ti-git-merge": "🔀",
+    "ti-mail": "✉️",
+    "ti-microphone-2": "🎙️",
+    "ti-moon": "🌙",
+    "ti-news": "📰",
+    "ti-photo": "🖼️",
+    "ti-shield-check": "🛡️",
+    "ti-sun": "☀️",
+    "ti-terminal-2": "💻",
+    "ti-writing-sign": "✍️",
+    "ti-x": "✖️"
+  }
+}
