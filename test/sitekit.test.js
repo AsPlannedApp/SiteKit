@@ -206,7 +206,7 @@ test('photo preview paths preserve PNG URLs and avoid JPEG stem collisions', () 
     assert.equal(previewPath('photos/example.jpeg', 640), 'previews/example-jpeg-640.webp');
 });
 
-test('photo viewer renders a preview-first loading surface without eagerly loading an original', () => {
+test('photo viewer renders a preview-first loading surface without eagerly loading an original', async () => {
     const rendered = renderPhotoAlbum({
         content: {
             heading: 'Photos',
@@ -216,9 +216,13 @@ test('photo viewer renders a preview-first loading surface without eagerly loadi
         ctx: buildAssetCtx('photo-album'),
     });
     assert.match(rendered.html, /data-album-media aria-busy="false"/);
-    assert.match(rendered.html, /data-album-preview alt="" aria-hidden="true" src="data:image\/gif;base64,/);
+    const preview = rendered.html.match(/data-album-preview alt="" aria-hidden="true" src="data:image\/png;base64,([^"]+)"/);
+    const original = rendered.html.match(/data-album-image alt="" src="data:image\/png;base64,([^"]+)"/);
+    assert.ok(preview && original);
+    assert.equal(preview[1], original[1]);
+    const pixel = await sharp(Buffer.from(preview[1], 'base64')).raw().toBuffer();
+    assert.deepEqual([...pixel], [0, 0, 0, 0]);
     assert.match(rendered.html, /data-album-progress role="progressbar" aria-label="Loading full-resolution photo" hidden/);
-    assert.match(rendered.html, /data-album-image alt="" src="data:image\/gif;base64,/);
 });
 
 test('photo album generates WebP previews from a JPEG original', async (t) => {
