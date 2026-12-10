@@ -49,7 +49,7 @@ try {
         assert.ok(footer.badgeRows.every((y) => Math.abs(y - footer.badgeRows[0]) < 1), JSON.stringify(footer));
         assert.deepEqual(footer.validators, Array.from({ length: 2 }, () => ({
             width: 88, height: 36, checkmark: 'rgb(153, 0, 0)', hasShape: true,
-            markWidth: '22px', markHeight: '17px', markRight: '-4px', markBottom: '2px', overflow: 'visible',
+            markWidth: '22px', markHeight: '17px', markRight: '-6px', markBottom: '1px', overflow: 'visible',
         })));
         const email = page.getByRole('link', { name: 'Email alex.morgan@example.com', exact: true });
         assert.equal(await email.getAttribute('href'), 'mailto:alex.morgan@example.com');
