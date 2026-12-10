@@ -51,7 +51,8 @@
 }
 
 .site-nav a[aria-current="location"] {
-    background: color-mix(in srgb, var(--fg-body) 16%, var(--bg-page));
+    --nav-current-bg: color-mix(in srgb, var(--fg-body) 16%, var(--bg-page));
+    background: var(--nav-current-bg);
 }
 
 .site-nav [data-nav-icon] {
@@ -60,8 +61,16 @@
 }
 
 .site-nav.is-icons-only {
-    justify-content: flex-end;
+    justify-content: safe flex-end;
     gap: clamp(.55rem, 2.5vw, 1.25rem);
+}
+
+.site-nav.is-icons-only a {
+    padding-inline: 0;
+}
+
+.site-nav.is-icons-only a[aria-current="location"] {
+    box-shadow: 0 0 0 .15rem var(--nav-current-bg);
 }
 
 .site-nav.is-icons-only [data-nav-label] {

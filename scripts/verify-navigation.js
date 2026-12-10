@@ -13,7 +13,7 @@ function activeLink(page, hash) {
         return expected
             ? current.length === 1 && current[0].hash === expected && current[0].getAttribute('aria-current') === 'location'
             : current.length === 0;
-    }, hash);
+    }, hash, { timeout: 5000 });
 }
 
 try {
@@ -23,6 +23,12 @@ try {
     const aligned = () => page.waitForFunction(() => {
         const target = document.querySelector('#blog');
         return Math.abs(target.getBoundingClientRect().top - parseFloat(getComputedStyle(target).scrollMarginTop)) < 3;
+    }, null, { timeout: 5000 }).catch(async (error) => {
+        const position = await page.locator('#blog').evaluate((target) => ({
+            hash: location.hash, scrollY, top: target.getBoundingClientRect().top,
+            margin: getComputedStyle(target).scrollMarginTop,
+        }));
+        throw new Error('Blog anchor did not align: ' + JSON.stringify(position), { cause: error });
     });
     await aligned();
     await activeLink(page, '#blog');
@@ -36,11 +42,13 @@ try {
     await page.waitForFunction(() => !document.querySelector('.site-nav').classList.contains('is-icons-only'));
     await page.setViewportSize({ width: 390, height: 900 });
     await page.waitForFunction(() => document.querySelector('.site-nav').classList.contains('is-icons-only'));
+    await activeLink(page, '#blog');
+    const beforeHome = await page.evaluate(() => scrollY);
     await page.getByRole('link', { name: 'Home', exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => location.hash === '#top' && scrollY === 0);
     await page.goBack();
-    await aligned();
+    await page.waitForFunction((restored) => location.hash === '#blog' && Math.abs(scrollY - restored) < 3, beforeHome);
     await activeLink(page, '#blog');
     await page.goForward();
     await page.waitForFunction(() => location.hash === '#top' && scrollY === 0);
@@ -98,6 +106,56 @@ try {
         await activeLink(view, null);
         await view.close();
     }
+
+    const compact = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
+    await compact.route(/^https?:/, route => route.abort());
+    await compact.goto(url);
+    await compact.waitForSelector('html.sitekit-icons-ready');
+    await compact.locator('.site-header__actions').evaluate((actions) => {
+        const note = document.createElement('span');
+        note.className = 'site-header__note';
+        note.textContent = 'Beta';
+        actions.prepend(note);
+    });
+    await compact.waitForFunction(() => {
+        const nav = document.querySelector('.site-nav');
+        return nav.classList.contains('is-icons-only') && nav.scrollWidth <= nav.clientWidth + 1 &&
+            nav.firstElementChild.getBoundingClientRect().left >= nav.getBoundingClientRect().left - 1;
+    }, null, { timeout: 3000 });
+    await compact.close();
+
+    const short = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await short.setContent(`
+        <!doctype html>
+        <style>
+            body { margin: 0; }
+            header { position: sticky; top: 0; height: 60px; }
+            #intro { height: 800px; }
+            section, footer { height: 36px; }
+        </style>
+        <header><div class="site-header__inner"><nav class="site-nav">
+            <a href="#job-history">Work</a><a href="#learning">Credentials</a>
+        </nav></div></header>
+        <div id="intro"></div>
+        <main><section id="job-history">Work</section><section id="learning">Credentials</section></main>
+        <footer>Footer</footer>
+    `);
+    await short.addScriptTag({ path: 'modules/header/client.js' });
+    await short.getByRole('link', { name: 'Work' }).click();
+    await short.waitForFunction(() => location.hash === '#job-history' && scrollY + innerHeight === document.body.scrollHeight);
+    await activeLink(short, '#job-history');
+    await short.getByRole('link', { name: 'Credentials' }).click();
+    await activeLink(short, '#learning');
+    await short.evaluate(() => scrollTo(0, 0));
+    await activeLink(short, null);
+    await short.getByRole('link', { name: 'Work' }).click();
+    await activeLink(short, '#job-history');
+    await short.evaluate(() => scrollTo(0, 0));
+    await activeLink(short, null);
+    await short.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await activeLink(short, '#learning');
+    assert.equal(await short.evaluate(() => location.hash), '#job-history');
+    await short.close();
 
     const interrupted = await browser.newPage({ viewport: { width: 390, height: 900 } });
     await interrupted.route(/^https?:/, route => route.abort());

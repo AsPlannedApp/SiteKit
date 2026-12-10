@@ -13,6 +13,9 @@
     var frame = 0;
     var activeFrame = 0;
     var currentLink;
+    var requestedDestination;
+    var trackedHash;
+    var wasAtBottom = false;
 
     function syncActiveLink() {
         activeFrame = 0;
@@ -20,7 +23,13 @@
         var viewportEdge = headerInner.parentElement.getBoundingClientRect().bottom + 1;
         var atBottom = scroller.scrollTop > 1 &&
             scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
-        var current = atBottom ? destinations.at(-1) : destinations.findLast(function (destination) {
+        if (!atBottom && (wasAtBottom || requestedDestination?.section.getBoundingClientRect().top <= viewportEdge)) {
+            requestedDestination = undefined;
+        }
+        wasAtBottom = atBottom;
+        // A fragment near the end can settle at the scroll limit before its
+        // heading reaches the header. Keep that destination until scrolling resumes.
+        var current = atBottom ? requestedDestination || destinations.at(-1) : destinations.findLast(function (destination) {
             return destination.section.getBoundingClientRect().top <= viewportEdge;
         });
         var nextLink = scroller.scrollTop > 1 ? current?.link : undefined;
@@ -32,6 +41,19 @@
 
     function scheduleActiveLink() {
         if (!activeFrame) activeFrame = requestAnimationFrame(syncActiveLink);
+    }
+
+    function trackFragment(hash) {
+        trackedHash = hash;
+        requestedDestination = destinations.find(function (destination) { return destination.link.hash === hash; });
+        wasAtBottom = false;
+        scheduleActiveLink();
+    }
+
+    function releaseFragment() {
+        if (!requestedDestination) return;
+        requestedDestination = undefined;
+        scheduleActiveLink();
     }
 
     function syncNavigationMode() {
@@ -65,6 +87,21 @@
     window.addEventListener('resize', scheduleSync, { passive: true });
     window.addEventListener('scroll', scheduleActiveLink, { passive: true });
     window.addEventListener('pageshow', scheduleActiveLink);
+    window.addEventListener('hashchange', function () {
+        if (location.hash !== trackedHash) trackFragment(location.hash);
+    });
+    nav.addEventListener('click', function (event) {
+        if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        var link = event.target.closest('a');
+        if (link) trackFragment(link.hash);
+    });
+    ['wheel', 'touchmove'].forEach(function (name) {
+        window.addEventListener(name, releaseFragment, { passive: true });
+    });
+    window.addEventListener('keydown', function (event) {
+        if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) releaseFragment();
+    });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleSync);
+    trackFragment(location.hash);
     scheduleSync();
 })();
