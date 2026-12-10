@@ -57,6 +57,10 @@
         scheduleActiveLink();
     }
 
+    function interruptFragment() {
+        if (!isAtBottom(document.scrollingElement)) releaseFragment();
+    }
+
     function syncNavigationMode() {
         frame = 0;
         if (!canUseIcons) return;
@@ -97,9 +101,12 @@
         var link = event.target.closest('a[href^="#"]');
         if (link) trackFragment(link.hash);
     });
-    window.addEventListener('scrollend', function () {
-        if (!isAtBottom(document.scrollingElement)) releaseFragment();
+    document.addEventListener('sitekit:anchor-aligned', function () { trackFragment(location.hash); });
+    window.addEventListener('wheel', function (event) {
+        if (event.deltaY) interruptFragment();
     });
+    window.addEventListener('touchmove', interruptFragment, { passive: true });
+    window.addEventListener('scrollend', interruptFragment);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleSync);
     if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') trackFragment(location.hash);
     scheduleSync();

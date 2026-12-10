@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -125,7 +126,12 @@ try {
     await compact.close();
 
     const short = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-    await short.setContent(`
+    const shortUrl = 'https://sitekit.test/short';
+    const [coreClient, headerClient] = await Promise.all([
+        readFile('modules/core-assets/client.js', 'utf8'),
+        readFile('modules/header/client.js', 'utf8'),
+    ]);
+    await short.route(shortUrl, route => route.fulfill({ contentType: 'text/html', body: `
         <!doctype html>
         <style>
             body { margin: 0; }
@@ -140,12 +146,13 @@ try {
         <div id="intro"></div>
         <main><section id="job-history">Work</section><section id="learning">Credentials</section></main>
         <footer>Footer</footer>
+        <script>${coreClient}\n${headerClient}</script>
         </body>
-    `);
+    ` }));
+    await short.goto(shortUrl);
     await short.getByRole('button', { name: 'Toggle theme' }).evaluate((button) => {
         button.addEventListener('click', () => button.setAttribute('aria-pressed', 'true'));
     });
-    await short.addScriptTag({ path: 'modules/header/client.js' });
     await short.getByRole('link', { name: 'Work' }).click();
     await short.waitForFunction(() => location.hash === '#job-history' && scrollY + innerHeight === document.body.scrollHeight);
     await activeLink(short, '#job-history');
@@ -153,6 +160,8 @@ try {
     await short.keyboard.press('Space');
     assert.equal(await short.getByRole('button', { name: 'Toggle theme' }).getAttribute('aria-pressed'), 'true');
     await short.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await activeLink(short, '#job-history');
+    await short.reload();
     await activeLink(short, '#job-history');
     await short.getByRole('link', { name: 'Credentials' }).click();
     await activeLink(short, '#learning');
@@ -171,6 +180,15 @@ try {
     await activeLink(short, null);
     await short.goBack();
     await short.waitForFunction((restored) => location.hash === '#job-history' && scrollY === restored, bottom);
+    await activeLink(short, '#learning');
+    await short.getByRole('link', { name: 'Home' }).click();
+    await activeLink(short, null);
+    await short.evaluate(() => {
+        document.documentElement.style.scrollBehavior = 'smooth';
+        document.querySelector('.site-nav a[href="#job-history"]').click();
+        window.dispatchEvent(new WheelEvent('wheel', { deltaY: 80 }));
+        scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    });
     await activeLink(short, '#learning');
     await short.close();
 
