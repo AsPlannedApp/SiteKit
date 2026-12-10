@@ -133,16 +133,26 @@ try {
             #intro { height: 800px; }
             section, footer { height: 36px; }
         </style>
-        <header><div class="site-header__inner"><nav class="site-nav">
+        <body id="top">
+        <header><div class="site-header__inner"><a href="#top">Home</a><nav class="site-nav">
             <a href="#job-history">Work</a><a href="#learning">Credentials</a>
-        </nav></div></header>
+        </nav><button type="button" aria-pressed="false">Toggle theme</button></div></header>
         <div id="intro"></div>
         <main><section id="job-history">Work</section><section id="learning">Credentials</section></main>
         <footer>Footer</footer>
+        </body>
     `);
+    await short.getByRole('button', { name: 'Toggle theme' }).evaluate((button) => {
+        button.addEventListener('click', () => button.setAttribute('aria-pressed', 'true'));
+    });
     await short.addScriptTag({ path: 'modules/header/client.js' });
     await short.getByRole('link', { name: 'Work' }).click();
     await short.waitForFunction(() => location.hash === '#job-history' && scrollY + innerHeight === document.body.scrollHeight);
+    await activeLink(short, '#job-history');
+    await short.getByRole('button', { name: 'Toggle theme' }).focus();
+    await short.keyboard.press('Space');
+    assert.equal(await short.getByRole('button', { name: 'Toggle theme' }).getAttribute('aria-pressed'), 'true');
+    await short.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await activeLink(short, '#job-history');
     await short.getByRole('link', { name: 'Credentials' }).click();
     await activeLink(short, '#learning');
@@ -155,6 +165,13 @@ try {
     await short.evaluate(() => scrollTo(0, document.body.scrollHeight));
     await activeLink(short, '#learning');
     assert.equal(await short.evaluate(() => location.hash), '#job-history');
+    const bottom = await short.evaluate(() => scrollY);
+    await short.getByRole('link', { name: 'Home' }).click();
+    await short.waitForFunction(() => location.hash === '#top' && scrollY === 0);
+    await activeLink(short, null);
+    await short.goBack();
+    await short.waitForFunction((restored) => location.hash === '#job-history' && scrollY === restored, bottom);
+    await activeLink(short, '#learning');
     await short.close();
 
     const interrupted = await browser.newPage({ viewport: { width: 390, height: 900 } });

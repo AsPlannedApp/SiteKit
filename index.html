@@ -2507,15 +2507,17 @@ if (document.readyState === 'loading') {
     var activeFrame = 0;
     var currentLink;
     var requestedDestination;
-    var trackedHash;
     var wasAtBottom = false;
+
+    function isAtBottom(scroller) {
+        return scroller.scrollTop > 1 && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+    }
 
     function syncActiveLink() {
         activeFrame = 0;
         var scroller = document.scrollingElement;
         var viewportEdge = headerInner.parentElement.getBoundingClientRect().bottom + 1;
-        var atBottom = scroller.scrollTop > 1 &&
-            scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+        var atBottom = isAtBottom(scroller);
         if (!atBottom && (wasAtBottom || requestedDestination?.section.getBoundingClientRect().top <= viewportEdge)) {
             requestedDestination = undefined;
         }
@@ -2537,7 +2539,6 @@ if (document.readyState === 'loading') {
     }
 
     function trackFragment(hash) {
-        trackedHash = hash;
         requestedDestination = destinations.find(function (destination) { return destination.link.hash === hash; });
         wasAtBottom = false;
         scheduleActiveLink();
@@ -2581,21 +2582,19 @@ if (document.readyState === 'loading') {
     window.addEventListener('scroll', scheduleActiveLink, { passive: true });
     window.addEventListener('pageshow', scheduleActiveLink);
     window.addEventListener('hashchange', function () {
-        if (location.hash !== trackedHash) trackFragment(location.hash);
+        // Back/forward restores a viewport that can differ from its original fragment.
+        if (location.hash !== requestedDestination?.link.hash) releaseFragment();
     });
-    nav.addEventListener('click', function (event) {
-        if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        var link = event.target.closest('a');
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        var link = event.target.closest('a[href^="#"]');
         if (link) trackFragment(link.hash);
     });
-    ['wheel', 'touchmove'].forEach(function (name) {
-        window.addEventListener(name, releaseFragment, { passive: true });
-    });
-    window.addEventListener('keydown', function (event) {
-        if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) releaseFragment();
+    window.addEventListener('scrollend', function () {
+        if (!isAtBottom(document.scrollingElement)) releaseFragment();
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleSync);
-    trackFragment(location.hash);
+    if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') trackFragment(location.hash);
     scheduleSync();
 })();
 
