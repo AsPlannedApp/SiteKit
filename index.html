@@ -450,6 +450,20 @@ main .section {
     outline-offset: 3px;
 }
 
+.site-footer__badge--email {
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+}
+
+.site-footer__email-address {
+    overflow-wrap: anywhere;
+}
+
+.site-footer__email-icon {
+    display: none;
+}
+
 .site-footer__badge--sitekit,
 .site-footer__badge--validator {
     width: 88px;
@@ -472,7 +486,6 @@ main .section {
     color: #34383d;
     font: 700 12px/1 var(--font-body);
     text-decoration: none;
-    overflow: hidden;
 }
 
 .site-footer__badge--validator > * {
@@ -485,12 +498,29 @@ main .section {
 
 .site-footer__badge--validator span {
     background: #fafafa;
+    border-start-start-radius: 5px;
+    border-end-start-radius: 5px;
     color: #005a9c;
     text-shadow: 1px 1px #a6c9e8;
 }
 
 .site-footer__badge--validator strong {
+    position: relative;
+    justify-items: start;
+    text-indent: 4px;
     text-shadow: 1px 1px #d4d4d4;
+}
+
+.site-footer__badge--validator strong::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: -6px;
+    inset-block-end: 1px;
+    width: 22px;
+    height: 17px;
+    background-color: #900;
+    clip-path: polygon(0 56%, 17% 35%, 36% 60%, 82% 0, 100% 22%, 36% 100%);
+    pointer-events: none;
 }
 
 .site-footer__badge--validator:hover {
@@ -501,6 +531,39 @@ main .section {
     .site-footer__inner {
         align-items: flex-start;
         gap: 1rem;
+    }
+}
+
+@media (width < 540px) {
+    .site-footer__badge--email {
+        flex: 0 0 36px;
+    }
+
+    .site-footer__email-address {
+        display: none;
+    }
+
+    .site-footer__email-icon {
+        display: block;
+        position: relative;
+        width: 18px;
+        height: 13px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .site-footer__email-icon::after {
+        content: "";
+        position: absolute;
+        inset-block-start: -6px;
+        inset-inline: 0;
+        margin-inline: auto;
+        width: 10px;
+        height: 10px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
     }
 }
 
@@ -552,8 +615,15 @@ main .section {
     display: inline-flex;
     align-items: center;
     gap: .4rem;
+    padding: .2rem .25rem;
+    border-radius: .35rem;
     color: var(--fg-body);
     white-space: nowrap;
+}
+
+.site-nav a[aria-current="location"] {
+    --nav-current-bg: color-mix(in srgb, var(--fg-body) 16%, var(--bg-page));
+    background: var(--nav-current-bg);
 }
 
 .site-nav [data-nav-icon] {
@@ -562,8 +632,16 @@ main .section {
 }
 
 .site-nav.is-icons-only {
-    justify-content: flex-end;
+    justify-content: safe flex-end;
     gap: clamp(.55rem, 2.5vw, 1.25rem);
+}
+
+.site-nav.is-icons-only a {
+    padding-inline: 0;
+}
+
+.site-nav.is-icons-only a[aria-current="location"] {
+    box-shadow: 0 0 0 .15rem var(--nav-current-bg);
 }
 
 .site-nav.is-icons-only [data-nav-label] {
@@ -2194,7 +2272,7 @@ a.talks-player__cover:hover {
 
 <footer class="site-footer">
     <div class="site-footer__inner">
-        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge" href="mailto:alex.morgan@example.com">alex.morgan@example.com</a><span class="site-footer__validators"><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a></span>
+        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge site-footer__badge--email" href="mailto:alex.morgan@example.com" aria-label="Email alex.morgan@example.com"><span class="site-footer__email-icon" aria-hidden="true"></span><span class="site-footer__email-address">alex.morgan@example.com</span></a><span class="site-footer__validators"><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a></span>
         </div>
     </div>
 </footer>
@@ -2286,6 +2364,7 @@ function setupInitialAnchor() {
                 window.scrollTo({ top: 0, behavior: 'instant' });
             } else {
                 target.scrollIntoView({ block: 'start', behavior: 'instant' });
+                target.dispatchEvent(new Event('sitekit:anchor-aligned', { bubbles: true }));
             }
         }
         cleanup();
@@ -2425,10 +2504,62 @@ if (document.readyState === 'loading') {
     if (!nav || !headerInner) return;
 
     var links = Array.from(nav.querySelectorAll('a'));
+    var destinations = links.map(function (link) {
+        return { link: link, section: document.getElementById(link.getAttribute('href').slice(1)) };
+    }).filter(function (destination) { return destination.section; });
     var canUseIcons = links.length > 0 && links.every(function (link) {
         return Boolean(link.querySelector('[data-nav-icon]'));
     });
     var frame = 0;
+    var activeFrame = 0;
+    var currentLink;
+    var requestedDestination;
+    var wasAtBottom = false;
+
+    function isAtBottom(scroller) {
+        return scroller.scrollTop > 1 && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+    }
+
+    function syncActiveLink() {
+        activeFrame = 0;
+        var scroller = document.scrollingElement;
+        var viewportEdge = headerInner.parentElement.getBoundingClientRect().bottom + 1;
+        var atBottom = isAtBottom(scroller);
+        if (!atBottom && (wasAtBottom || requestedDestination?.section.getBoundingClientRect().top <= viewportEdge)) {
+            requestedDestination = undefined;
+        }
+        wasAtBottom = atBottom;
+        // A fragment near the end can settle at the scroll limit before its
+        // heading reaches the header. Keep that destination until scrolling resumes.
+        var current = atBottom ? requestedDestination || destinations.at(-1) : destinations.findLast(function (destination) {
+            return destination.section.getBoundingClientRect().top <= viewportEdge;
+        });
+        var nextLink = scroller.scrollTop > 1 ? current?.link : undefined;
+        if (nextLink === currentLink) return;
+        if (currentLink) currentLink.removeAttribute('aria-current');
+        if (nextLink) nextLink.setAttribute('aria-current', 'location');
+        currentLink = nextLink;
+    }
+
+    function scheduleActiveLink() {
+        if (!activeFrame) activeFrame = requestAnimationFrame(syncActiveLink);
+    }
+
+    function trackFragment(hash) {
+        requestedDestination = destinations.find(function (destination) { return destination.link.hash === hash; });
+        wasAtBottom = false;
+        scheduleActiveLink();
+    }
+
+    function releaseFragment() {
+        if (!requestedDestination) return;
+        requestedDestination = undefined;
+        scheduleActiveLink();
+    }
+
+    function interruptFragment() {
+        if (!isAtBottom(document.scrollingElement)) releaseFragment();
+    }
 
     function syncNavigationMode() {
         frame = 0;
@@ -2442,6 +2573,7 @@ if (document.readyState === 'loading') {
     function scheduleSync() {
         if (frame) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(syncNavigationMode);
+        scheduleActiveLink();
     }
 
     if ('ResizeObserver' in window) {
@@ -2452,11 +2584,31 @@ if (document.readyState === 'loading') {
             lastWidth = width;
             scheduleSync();
         }).observe(headerInner);
-    } else {
-        window.addEventListener('resize', scheduleSync, { passive: true });
+        var sectionObserver = new ResizeObserver(scheduleActiveLink);
+        sectionObserver.observe(document.body);
+        destinations.forEach(function (destination) { sectionObserver.observe(destination.section); });
     }
 
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    window.addEventListener('scroll', scheduleActiveLink, { passive: true });
+    window.addEventListener('pageshow', scheduleActiveLink);
+    window.addEventListener('hashchange', function () {
+        // Back/forward restores a viewport that can differ from its original fragment.
+        if (location.hash !== requestedDestination?.link.hash) releaseFragment();
+    });
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        var link = event.target.closest('a[href^="#"]');
+        if (link) trackFragment(link.hash);
+    });
+    document.addEventListener('sitekit:anchor-aligned', function () { trackFragment(location.hash); });
+    window.addEventListener('wheel', function (event) {
+        if (event.deltaY) interruptFragment();
+    });
+    window.addEventListener('touchmove', interruptFragment, { passive: true });
+    window.addEventListener('scrollend', interruptFragment);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleSync);
+    if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') trackFragment(location.hash);
     scheduleSync();
 })();
 

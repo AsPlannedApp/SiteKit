@@ -83,6 +83,7 @@ function setupInitialAnchor() {
                 window.scrollTo({ top: 0, behavior: 'instant' });
             } else {
                 target.scrollIntoView({ block: 'start', behavior: 'instant' });
+                target.dispatchEvent(new Event('sitekit:anchor-aligned', { bubbles: true }));
             }
         }
         cleanup();

@@ -79,6 +79,20 @@
     outline-offset: 3px;
 }
 
+.site-footer__badge--email {
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+}
+
+.site-footer__email-address {
+    overflow-wrap: anywhere;
+}
+
+.site-footer__email-icon {
+    display: none;
+}
+
 .site-footer__badge--sitekit,
 .site-footer__badge--validator {
     width: 88px;
@@ -101,7 +115,6 @@
     color: #34383d;
     font: 700 12px/1 var(--font-body);
     text-decoration: none;
-    overflow: hidden;
 }
 
 .site-footer__badge--validator > * {
@@ -114,12 +127,29 @@
 
 .site-footer__badge--validator span {
     background: #fafafa;
+    border-start-start-radius: 5px;
+    border-end-start-radius: 5px;
     color: #005a9c;
     text-shadow: 1px 1px #a6c9e8;
 }
 
 .site-footer__badge--validator strong {
+    position: relative;
+    justify-items: start;
+    text-indent: 4px;
     text-shadow: 1px 1px #d4d4d4;
+}
+
+.site-footer__badge--validator strong::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: -6px;
+    inset-block-end: 1px;
+    width: 22px;
+    height: 17px;
+    background-color: #900;
+    clip-path: polygon(0 56%, 17% 35%, 36% 60%, 82% 0, 100% 22%, 36% 100%);
+    pointer-events: none;
 }
 
 .site-footer__badge--validator:hover {
@@ -130,5 +160,38 @@
     .site-footer__inner {
         align-items: flex-start;
         gap: 1rem;
+    }
+}
+
+@media (width < 540px) {
+    .site-footer__badge--email {
+        flex: 0 0 36px;
+    }
+
+    .site-footer__email-address {
+        display: none;
+    }
+
+    .site-footer__email-icon {
+        display: block;
+        position: relative;
+        width: 18px;
+        height: 13px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .site-footer__email-icon::after {
+        content: "";
+        position: absolute;
+        inset-block-start: -6px;
+        inset-inline: 0;
+        margin-inline: auto;
+        width: 10px;
+        height: 10px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
     }
 }

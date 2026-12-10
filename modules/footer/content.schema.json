@@ -5,6 +5,11 @@
   "properties": {
     "name": { "type": "string" },
     "role": { "type": "string" },
+    "email": {
+      "type": "string",
+      "pattern": "^[^\\s@]+@[^\\s@]+$",
+      "description": "Contact email address, shown as an envelope on narrow screens."
+    },
     "sitekitBadge": { "type": "boolean", "description": "Show the illustrated SiteKit credit." },
     "validatorBadges": { "type": "boolean", "description": "Show W3C validator links when the site has a canonical URL." },
     "badges": {
