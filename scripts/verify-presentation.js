@@ -23,15 +23,34 @@ try {
         await page.goto(url.href);
         const footer = await page.locator('.site-footer__inner').evaluate((inner) => {
             const [html, css] = inner.querySelectorAll('.site-footer__badge--validator');
+            const badges = [...inner.querySelectorAll('.site-footer__badge')];
             return {
                 maxWidth: getComputedStyle(inner).maxWidth,
                 rightGap: inner.getBoundingClientRect().right - css.getBoundingClientRect().right,
-                rowDifference: html.getBoundingClientRect().top - css.getBoundingClientRect().top,
+                badgeRows: badges.map((badge) => {
+                    const { y, height } = badge.getBoundingClientRect();
+                    return y + height / 2;
+                }),
+                validators: [html, css].map((badge) => {
+                    const { width, height } = badge.getBoundingClientRect();
+                    const checkmark = getComputedStyle(badge.querySelector('strong'), '::after');
+                    return { width, height, checkmark: checkmark.borderBottomColor, thickness: checkmark.borderBottomWidth };
+                }),
             };
         });
         assert.equal(footer.maxWidth, '1096px');
         assert.ok(Math.abs(footer.rightGap) < 1, JSON.stringify(footer));
-        assert.ok(Math.abs(footer.rowDifference) < 1, JSON.stringify(footer));
+        assert.equal(footer.badgeRows.length, 4);
+        assert.ok(footer.badgeRows.every((y) => Math.abs(y - footer.badgeRows[0]) < 1), JSON.stringify(footer));
+        assert.deepEqual(footer.validators, Array.from({ length: 2 }, () => ({
+            width: 88, height: 36, checkmark: 'rgb(153, 0, 0)', thickness: '2px',
+        })));
+        const email = page.getByRole('link', { name: 'Email alex.morgan@example.com', exact: true });
+        assert.equal(await email.getAttribute('href'), 'mailto:alex.morgan@example.com');
+        assert.equal(await email.locator('.site-footer__email-address').isVisible(), viewport.width > 480);
+        assert.equal(await email.locator('.site-footer__email-icon').isVisible(), viewport.width <= 480);
+        await email.focus();
+        assert.equal(await email.evaluate((link) => getComputedStyle(link).outlineWidth), '2px');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
         const named = await page.locator('.site-footer__inner').evaluate((inner) => {
             const identity = document.createElement('div');

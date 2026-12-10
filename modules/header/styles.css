@@ -44,8 +44,14 @@
     display: inline-flex;
     align-items: center;
     gap: .4rem;
+    padding: .2rem .25rem;
+    border-radius: .35rem;
     color: var(--fg-body);
     white-space: nowrap;
+}
+
+.site-nav a[aria-current="location"] {
+    background: color-mix(in srgb, var(--fg-body) 16%, var(--bg-page));
 }
 
 .site-nav [data-nav-icon] {

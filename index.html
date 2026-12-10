@@ -450,6 +450,20 @@ main .section {
     outline-offset: 3px;
 }
 
+.site-footer__badge--email {
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+}
+
+.site-footer__email-address {
+    overflow-wrap: anywhere;
+}
+
+.site-footer__email-icon {
+    display: none;
+}
+
 .site-footer__badge--sitekit,
 .site-footer__badge--validator {
     width: 88px;
@@ -490,7 +504,20 @@ main .section {
 }
 
 .site-footer__badge--validator strong {
+    position: relative;
     text-shadow: 1px 1px #d4d4d4;
+}
+
+.site-footer__badge--validator strong::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block-end: 3px;
+    width: 5px;
+    height: 9px;
+    border: solid #900;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 .site-footer__badge--validator:hover {
@@ -501,6 +528,36 @@ main .section {
     .site-footer__inner {
         align-items: flex-start;
         gap: 1rem;
+    }
+
+    .site-footer__badge--email {
+        flex: 0 0 36px;
+    }
+
+    .site-footer__email-address {
+        display: none;
+    }
+
+    .site-footer__email-icon {
+        display: block;
+        position: relative;
+        width: 18px;
+        height: 13px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .site-footer__email-icon::after {
+        content: "";
+        position: absolute;
+        inset-block-start: -6px;
+        inset-inline-start: 3px;
+        width: 10px;
+        height: 10px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
     }
 }
 
@@ -552,8 +609,14 @@ main .section {
     display: inline-flex;
     align-items: center;
     gap: .4rem;
+    padding: .2rem .25rem;
+    border-radius: .35rem;
     color: var(--fg-body);
     white-space: nowrap;
+}
+
+.site-nav a[aria-current="location"] {
+    background: color-mix(in srgb, var(--fg-body) 16%, var(--bg-page));
 }
 
 .site-nav [data-nav-icon] {
@@ -2194,7 +2257,7 @@ a.talks-player__cover:hover {
 
 <footer class="site-footer">
     <div class="site-footer__inner">
-        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge" href="mailto:alex.morgan@example.com">alex.morgan@example.com</a><span class="site-footer__validators"><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a></span>
+        <div class="site-footer__badges"><a class="site-footer__badge site-footer__badge--sitekit" href="https://github.com/AsPlannedApp/SiteKit" target="_blank" rel="noopener noreferrer"><img src="assets/footer/badges/sitekit-badge.webp" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a><a class="site-footer__badge site-footer__badge--email" href="mailto:alex.morgan@example.com" aria-label="Email alex.morgan@example.com"><span class="site-footer__email-icon" aria-hidden="true"></span><span class="site-footer__email-address">alex.morgan@example.com</span></a><span class="site-footer__validators"><a class="site-footer__badge site-footer__badge--validator" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F" target="_blank" rel="noopener noreferrer" aria-label="Validate HTML with W3C"><span>W3C</span><strong>HTML</strong></a><a class="site-footer__badge site-footer__badge--validator" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fasplannedapp.github.io%2FSiteKit%2F&amp;warning=no" target="_blank" rel="noopener noreferrer" aria-label="Validate CSS with W3C"><span>W3C</span><strong>CSS</strong></a></span>
         </div>
     </div>
 </footer>
@@ -2425,10 +2488,35 @@ if (document.readyState === 'loading') {
     if (!nav || !headerInner) return;
 
     var links = Array.from(nav.querySelectorAll('a'));
+    var destinations = links.map(function (link) {
+        return { link: link, section: document.getElementById(link.getAttribute('href').slice(1)) };
+    }).filter(function (destination) { return destination.section; });
     var canUseIcons = links.length > 0 && links.every(function (link) {
         return Boolean(link.querySelector('[data-nav-icon]'));
     });
     var frame = 0;
+    var activeFrame = 0;
+    var currentLink;
+
+    function syncActiveLink() {
+        activeFrame = 0;
+        var scroller = document.scrollingElement;
+        var viewportEdge = headerInner.parentElement.getBoundingClientRect().bottom + 1;
+        var atBottom = scroller.scrollTop > 1 &&
+            scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+        var current = atBottom ? destinations.at(-1) : destinations.findLast(function (destination) {
+            return destination.section.getBoundingClientRect().top <= viewportEdge;
+        });
+        var nextLink = scroller.scrollTop > 1 ? current?.link : undefined;
+        if (nextLink === currentLink) return;
+        if (currentLink) currentLink.removeAttribute('aria-current');
+        if (nextLink) nextLink.setAttribute('aria-current', 'location');
+        currentLink = nextLink;
+    }
+
+    function scheduleActiveLink() {
+        if (!activeFrame) activeFrame = requestAnimationFrame(syncActiveLink);
+    }
 
     function syncNavigationMode() {
         frame = 0;
@@ -2442,6 +2530,7 @@ if (document.readyState === 'loading') {
     function scheduleSync() {
         if (frame) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(syncNavigationMode);
+        scheduleActiveLink();
     }
 
     if ('ResizeObserver' in window) {
@@ -2452,10 +2541,14 @@ if (document.readyState === 'loading') {
             lastWidth = width;
             scheduleSync();
         }).observe(headerInner);
-    } else {
-        window.addEventListener('resize', scheduleSync, { passive: true });
+        var sectionObserver = new ResizeObserver(scheduleActiveLink);
+        sectionObserver.observe(document.body);
+        destinations.forEach(function (destination) { sectionObserver.observe(destination.section); });
     }
 
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    window.addEventListener('scroll', scheduleActiveLink, { passive: true });
+    window.addEventListener('pageshow', scheduleActiveLink);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleSync);
     scheduleSync();
 })();

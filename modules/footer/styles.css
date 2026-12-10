@@ -79,6 +79,20 @@
     outline-offset: 3px;
 }
 
+.site-footer__badge--email {
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+}
+
+.site-footer__email-address {
+    overflow-wrap: anywhere;
+}
+
+.site-footer__email-icon {
+    display: none;
+}
+
 .site-footer__badge--sitekit,
 .site-footer__badge--validator {
     width: 88px;
@@ -119,7 +133,20 @@
 }
 
 .site-footer__badge--validator strong {
+    position: relative;
     text-shadow: 1px 1px #d4d4d4;
+}
+
+.site-footer__badge--validator strong::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block-end: 3px;
+    width: 5px;
+    height: 9px;
+    border: solid #900;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 .site-footer__badge--validator:hover {
@@ -130,5 +157,35 @@
     .site-footer__inner {
         align-items: flex-start;
         gap: 1rem;
+    }
+
+    .site-footer__badge--email {
+        flex: 0 0 36px;
+    }
+
+    .site-footer__email-address {
+        display: none;
+    }
+
+    .site-footer__email-icon {
+        display: block;
+        position: relative;
+        width: 18px;
+        height: 13px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .site-footer__email-icon::after {
+        content: "";
+        position: absolute;
+        inset-block-start: -6px;
+        inset-inline-start: 3px;
+        width: 10px;
+        height: 10px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
     }
 }

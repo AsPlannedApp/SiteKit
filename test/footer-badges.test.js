@@ -36,3 +36,12 @@ test('illustrated credit replaces the default credit and keeps authored footer c
     assert.doesNotMatch(footer({ sitekitBadge: true }), /site-footer__sitekit-link/);
     assert.match(footer({}), /site-footer__sitekit-link/);
 });
+
+test('footer renders an accessible email link only when configured', () => {
+    assert.doesNotMatch(footer({}), /mailto:/);
+    const html = footer({ email: 'name+site@example.com' });
+    assert.match(html, /href="mailto:name%2Bsite@example\.com"/);
+    assert.match(html, /aria-label="Email name\+site@example\.com"/);
+    assert.match(html, /class="site-footer__email-icon" aria-hidden="true"/);
+    assert.match(html, /class="site-footer__email-address">name\+site@example\.com</);
+});
