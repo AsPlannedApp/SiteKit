@@ -59,7 +59,7 @@ and CSS links. The validators use `seo.canonicalUrl` and are omitted when it
 is unset. The links open the checkers for the published page.
 
 Set `email` in the same file to add a contact link. The footer shows the address
-on wider screens and an envelope icon at 480px and below.
+at 540px and wider and an envelope icon below 540px.
 
 ## Themes and finishing touches
 
