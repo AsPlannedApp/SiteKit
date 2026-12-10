@@ -115,7 +115,6 @@
     color: #34383d;
     font: 700 12px/1 var(--font-body);
     text-decoration: none;
-    overflow: hidden;
 }
 
 .site-footer__badge--validator > * {
@@ -128,6 +127,8 @@
 
 .site-footer__badge--validator span {
     background: #fafafa;
+    border-start-start-radius: 5px;
+    border-end-start-radius: 5px;
     color: #005a9c;
     text-shadow: 1px 1px #a6c9e8;
 }
@@ -140,13 +141,14 @@
 .site-footer__badge--validator strong::after {
     content: "";
     position: absolute;
-    inset-inline-end: 4px;
-    inset-block-end: 3px;
-    width: 5px;
-    height: 9px;
+    inset-inline-end: -3px;
+    inset-block-end: -2px;
+    width: 7px;
+    height: 13px;
     border: solid #900;
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
+    pointer-events: none;
 }
 
 .site-footer__badge--validator:hover {
@@ -181,7 +183,8 @@
         content: "";
         position: absolute;
         inset-block-start: -6px;
-        inset-inline-start: 3px;
+        inset-inline: 0;
+        margin-inline: auto;
         width: 10px;
         height: 10px;
         border: solid currentColor;

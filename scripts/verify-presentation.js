@@ -34,7 +34,12 @@ try {
                 validators: [html, css].map((badge) => {
                     const { width, height } = badge.getBoundingClientRect();
                     const checkmark = getComputedStyle(badge.querySelector('strong'), '::after');
-                    return { width, height, checkmark: checkmark.borderBottomColor, thickness: checkmark.borderBottomWidth };
+                    return {
+                        width, height, checkmark: checkmark.borderBottomColor, thickness: checkmark.borderBottomWidth,
+                        markWidth: checkmark.width, markHeight: checkmark.height,
+                        markRight: checkmark.insetInlineEnd, markBottom: checkmark.insetBlockEnd,
+                        overflow: getComputedStyle(badge).overflow,
+                    };
                 }),
             };
         });
@@ -44,11 +49,20 @@ try {
         assert.ok(footer.badgeRows.every((y) => Math.abs(y - footer.badgeRows[0]) < 1), JSON.stringify(footer));
         assert.deepEqual(footer.validators, Array.from({ length: 2 }, () => ({
             width: 88, height: 36, checkmark: 'rgb(153, 0, 0)', thickness: '2px',
+            markWidth: '7px', markHeight: '13px', markRight: '-3px', markBottom: '-2px', overflow: 'visible',
         })));
         const email = page.getByRole('link', { name: 'Email alex.morgan@example.com', exact: true });
         assert.equal(await email.getAttribute('href'), 'mailto:alex.morgan@example.com');
         assert.equal(await email.locator('.site-footer__email-address').isVisible(), viewport.width > 480);
         assert.equal(await email.locator('.site-footer__email-icon').isVisible(), viewport.width <= 480);
+        if (viewport.width <= 480) {
+            const flapMargins = await email.locator('.site-footer__email-icon').evaluate((icon) => {
+                const flap = getComputedStyle(icon, '::after');
+                return [flap.marginInlineStart, flap.marginInlineEnd];
+            });
+            assert.equal(flapMargins[0], flapMargins[1]);
+            assert.ok(parseFloat(flapMargins[0]) > 0);
+        }
         await email.focus();
         assert.equal(await email.evaluate((link) => getComputedStyle(link).outlineWidth), '2px');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
