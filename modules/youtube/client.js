@@ -9,8 +9,8 @@
     const talks = JSON.parse(dataEl.textContent);
     let activeTalkIndex = 0;
     let coverVersion = 0;
-    let thumbnailRequest;
     let lastCover;
+    const thumbnails = [];
 
     function actionIcon(label) {
         const l = label.toLowerCase();
@@ -63,13 +63,15 @@
         return null;
     }
 
-    function prepareCover(cover, talk, thumbnail, previous, version) {
+    function prepareCover(cover, talk, preview, version) {
         const isCurrent = () => version === coverVersion && !cover.querySelector('iframe');
-        let currentImage = previous;
-        let quality = 0;
-        if (previous) {
-            previous.alt = talk.title;
-            cover.prepend(previous);
+        const sameTalk = lastCover?.index === activeTalkIndex;
+        let currentImage;
+        let quality = sameTalk ? lastCover.quality : 0;
+        if (lastCover && (sameTalk || talk.thumb || talk.img || talk.videoId)) {
+            currentImage = lastCover.image;
+            currentImage.alt = sameTalk ? talk.title : '';
+            cover.prepend(currentImage);
         }
 
         function show(image, rank) {
@@ -81,21 +83,18 @@
                 cover.prepend(image);
             }
             currentImage = image;
-            lastCover = image;
+            lastCover = { image, index: activeTalkIndex, quality: rank };
             quality = rank;
         }
 
-        function showThumbnail() {
+        async function showThumbnail() {
+            if (!preview) return;
+            preview.image.loading = 'eager';
+            const thumbnail = preview.image.naturalWidth ? preview.image : await preview.ready;
+            if (!thumbnail) return;
             if (!isCurrent() || quality >= 1) return;
             const src = thumbnail.currentSrc || thumbnail.src;
-            if (thumbnail.naturalWidth && src) decodeImage(src).then((image) => show(image, 1));
-        }
-
-        if (thumbnail?.naturalWidth) {
-            showThumbnail();
-        } else if (thumbnail) {
-            thumbnailRequest = new AbortController();
-            thumbnail.addEventListener('load', showThumbnail, { once: true, signal: thumbnailRequest.signal });
+            if (src) show(await decodeImage(src), 1);
         }
 
         async function upgrade() {
@@ -111,14 +110,17 @@
             show(image, image?.naturalWidth <= 120 ? 0.5 : 2);
         }
 
-        upgrade();
+        Promise.all([showThumbnail(), upgrade()]).then(() => {
+            if (!isCurrent() || quality) return;
+            currentImage?.remove();
+            lastCover = undefined;
+        });
     }
 
     function playInline(cover, videoId, title) {
         if (cover.querySelector('iframe')) return; // already playing, avoid restarting
 
         coverVersion += 1;
-        thumbnailRequest?.abort();
         cover.innerHTML = '';
 
         const iframe = document.createElement('iframe');
@@ -143,9 +145,7 @@
         const talk = talks[activeTalkIndex];
 
         const version = ++coverVersion;
-        thumbnailRequest?.abort();
-        const previous = lastCover;
-        const thumbnail = railEl.children[activeTalkIndex]?.querySelector('img');
+        const preview = thumbnails[activeTalkIndex];
         stage.replaceChildren();
 
         for (const [index, row] of Array.from(railEl.children).entries()) {
@@ -176,13 +176,14 @@
             });
 
             stage.appendChild(cover);
-            prepareCover(cover, talk, thumbnail, previous, version);
+            prepareCover(cover, talk, preview, version);
         } else if (talk.href) {
             const cover = document.createElement('a');
             cover.className = 'talks-player__cover';
             cover.href = talk.href;
             cover.target = '_blank';
             cover.rel = 'noopener noreferrer';
+            cover.setAttribute('aria-label', `Open ${talk.title}`);
 
             const overlay = document.createElement('span');
             overlay.className = 'talks-player__play talks-player__play--link';
@@ -191,7 +192,7 @@
             cover.appendChild(overlay);
 
             stage.appendChild(cover);
-            prepareCover(cover, talk, thumbnail, previous, version);
+            prepareCover(cover, talk, preview, version);
         }
 
         titleEl.textContent = talk.title;
@@ -230,19 +231,30 @@
             thumbWrap.className = 'talks-rail__thumb';
             const thumbImg = document.createElement('img');
             thumbImg.alt = item.title;
-            const railYoutubeFiles = ['mqdefault', 'hqdefault', 'sddefault', 'default'];
-            async function fallbackThumbnail() {
-                thumbImg.onerror = null;
-                const image = await loadYoutubeCover(item.videoId, railYoutubeFiles);
-                if (image) thumbImg.src = image.src;
-            }
-            if (item.thumb || item.img) {
-                thumbImg.loading = 'lazy';
-                if (item.videoId) thumbImg.onerror = fallbackThumbnail;
-                thumbImg.src = item.thumb || item.img;
-            } else if (item.videoId) {
-                fallbackThumbnail();
-            }
+            const ready = new Promise((resolve) => {
+                thumbImg.onload = () => resolve(thumbImg);
+                async function fallbackThumbnail() {
+                    if (!item.videoId) {
+                        resolve(null);
+                        return;
+                    }
+                    thumbImg.onerror = () => resolve(null);
+                    const image = await loadYoutubeCover(item.videoId, ['mqdefault', 'hqdefault', 'sddefault', 'default']);
+                    if (image) {
+                        thumbImg.src = image.src;
+                    } else {
+                        resolve(null);
+                    }
+                }
+                if (item.thumb || item.img) {
+                    thumbImg.loading = 'lazy';
+                    thumbImg.onerror = fallbackThumbnail;
+                    thumbImg.src = item.thumb || item.img;
+                } else {
+                    fallbackThumbnail();
+                }
+            });
+            thumbnails.push({ image: thumbImg, ready });
             thumbWrap.appendChild(thumbImg);
 
             const titleDiv = document.createElement('div');

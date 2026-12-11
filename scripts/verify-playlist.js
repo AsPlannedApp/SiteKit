@@ -14,6 +14,8 @@ const talks = [
     { title: 'Broken external cover', href: 'https://example.test/talk', img: '/broken-full.png', thumb: '/broken-thumb.png' },
     { title: 'Playback', videoId: 'play', img: '/play-full.png', thumb: '/play-thumb.png' },
     { title: 'Remote fallback', videoId: 'remote', thumb: '/remote-thumb.png' },
+    { title: 'No artwork', href: 'https://example.test/no-artwork' },
+    { title: 'Unavailable images', videoId: 'missing', img: '/missing-full.png', thumb: '/missing-thumb.png' },
 ];
 const options = { args: ['--allow-file-access-from-files'] };
 const browser = await chromium.launch({ ...options, channel: 'chrome' }).catch(() => chromium.launch(options));
@@ -27,7 +29,7 @@ function deferred() {
 try {
     for (const width of [390, 1440]) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
-        const blocked = new Map(['/slow-full.png', '/outdated-full.png', '/play-full.png'].map((file) => [
+        const blocked = new Map(['/slow-full.png', '/outdated-full.png', '/play-full.png', '/missing-full.png'].map((file) => [
             file, deferred(),
         ]));
         const finished = new Map([...blocked.keys()].map(file => [file, deferred()]));
@@ -47,8 +49,9 @@ try {
                 if (file.endsWith('maxresdefault.webp')) return route.fulfill({ contentType: 'image/png', body: tiny });
                 return route.abort();
             }
-            if (url.origin !== origin || file === '/broken-full.png') return route.abort();
+            if (url.origin !== origin || file === '/broken-full.png' || file === '/missing-thumb.png') return route.abort();
             await blocked.get(file)?.promise;
+            if (file === '/missing-full.png') return route.abort();
             await route.fulfill({ contentType: 'image/png', body: file.endsWith('-thumb.png') ? thumb : cover });
             finished.get(file)?.resolve();
         });
@@ -59,7 +62,7 @@ try {
             return image?.naturalWidth > 0 && new URL(image.currentSrc).pathname === path;
         }, file);
         const nextPaint = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        await page.locator('.talks-rail__thumb img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        await page.locator('.talks-rail__thumb img').evaluateAll(images => Promise.all(images.slice(0, 6).map(image => image.decode())));
         await currentCover('/first-full.png');
 
         await row(1).focus();
@@ -93,6 +96,17 @@ try {
 
         await row(5).click();
         await currentCover('/vi_webp/remote/sddefault.webp');
+        await row(6).click();
+        await page.locator('#talks-player-stage img').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('link', { name: 'Open No artwork' }).count(), 1);
+        await row(0).click();
+        await currentCover('/first-full.png');
+        await row(7).click();
+        await currentCover('/first-full.png');
+        assert.equal(await page.locator('#talks-player-stage img').getAttribute('alt'), '');
+        blocked.get('/missing-full.png').resolve();
+        await page.locator('#talks-player-stage img').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('button', { name: 'Play Unavailable images' }).count(), 1);
         await page.close();
         console.log(`Playlist preview, failures, rapid selection, and playback checked at ${width}px`);
     }
