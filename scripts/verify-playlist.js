@@ -103,6 +103,17 @@ try {
             await row(5).click();
             await currentCover('/vi_webp/remote/maxresdefault.webp');
             await page.setViewportSize({ width, height: 900 });
+            await page.evaluate(() => {
+                const decode = HTMLImageElement.prototype.decode;
+                HTMLImageElement.prototype.decode = async function (...args) {
+                    await decode.apply(this, args);
+                    if (this.src.endsWith('/remote/sddefault.webp')) window.sdCoverDecoded = true;
+                };
+            });
+            await row(5).click();
+            await page.waitForFunction(() => window.sdCoverDecoded, null, { timeout: 5000 });
+            await nextPaint();
+            await currentCover('/vi_webp/remote/maxresdefault.webp');
         }
         await row(6).click();
         await page.locator('#talks-player-stage img').waitFor({ state: 'detached' });
