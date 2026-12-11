@@ -8,6 +8,9 @@
 
     const talks = JSON.parse(dataEl.textContent);
     let activeTalkIndex = 0;
+    let coverVersion = 0;
+    let thumbnailRequest;
+    let lastCover;
 
     function actionIcon(label) {
         const l = label.toLowerCase();
@@ -30,44 +33,92 @@
         return candidates;
     }
 
-    function loadYoutubeCover(img, videoId, files) {
-        const candidates = getYoutubeCoverCandidates(videoId, files);
-        let index = 0;
-
-        function tryNext() {
-            if (index >= candidates.length) return;
-            const candidate = candidates[index];
-
-            img.onerror = () => {
-                index += 1;
-                tryNext();
-            };
-            img.onload = () => {
-                // YouTube serves a small grey placeholder instead of a 404 when a
-                // higher-res thumbnail doesn't exist -- treat that as a miss too.
-                if (img.naturalWidth <= 120 && !candidate.tiny) {
-                    index += 1;
-                    tryNext();
+    function decodeImage(src, minWidth = 0) {
+        return new Promise((resolve) => {
+            const image = new Image();
+            image.onerror = () => resolve(null);
+            image.onload = async () => {
+                if (image.naturalWidth <= minWidth) {
+                    resolve(null);
+                    return;
+                }
+                try {
+                    if (image.decode) await image.decode();
+                    resolve(image);
+                } catch {
+                    resolve(null);
                 }
             };
-            img.src = candidate.url;
-        }
-
-        tryNext();
+            image.src = src;
+        });
     }
 
-    // Used both as the direct loader (talks with no local cover) and as the
-    // onerror fallback for talks that do have one.
-    function loadYoutubeCoverForViewport(img, videoId) {
-        const isNarrowViewport = window.matchMedia('(max-width: 640px)').matches;
-        loadYoutubeCover(img, videoId, isNarrowViewport
-            ? ['sddefault', 'hqdefault', 'mqdefault', 'default']
-            : undefined);
+    async function loadYoutubeCover(videoId, files, isCurrent = () => true) {
+        for (const candidate of getYoutubeCoverCandidates(videoId, files)) {
+            if (!isCurrent()) return null;
+            // Unavailable higher resolutions can return small grey images instead of a 404.
+            const image = await decodeImage(candidate.url, candidate.tiny ? 0 : 120);
+            if (image) return image;
+        }
+        return null;
+    }
+
+    function prepareCover(cover, talk, thumbnail, previous, version) {
+        const isCurrent = () => version === coverVersion && !cover.querySelector('iframe');
+        let currentImage = previous;
+        let quality = 0;
+        if (previous) {
+            previous.alt = talk.title;
+            cover.prepend(previous);
+        }
+
+        function show(image, rank) {
+            if (!image || !isCurrent() || rank <= quality) return;
+            image.alt = talk.title;
+            if (currentImage) {
+                currentImage.replaceWith(image);
+            } else {
+                cover.prepend(image);
+            }
+            currentImage = image;
+            lastCover = image;
+            quality = rank;
+        }
+
+        function showThumbnail() {
+            if (!isCurrent() || quality >= 1) return;
+            const src = thumbnail.currentSrc || thumbnail.src;
+            if (thumbnail.naturalWidth && src) decodeImage(src).then((image) => show(image, 1));
+        }
+
+        if (thumbnail?.naturalWidth) {
+            showThumbnail();
+        } else if (thumbnail) {
+            thumbnailRequest = new AbortController();
+            thumbnail.addEventListener('load', showThumbnail, { once: true, signal: thumbnailRequest.signal });
+        }
+
+        async function upgrade() {
+            const authoredImage = talk.img ? await decodeImage(talk.img) : null;
+            if (authoredImage || !talk.videoId || !isCurrent()) {
+                show(authoredImage, 2);
+                return;
+            }
+            const files = window.matchMedia('(max-width: 640px)').matches
+                ? ['sddefault', 'hqdefault', 'mqdefault', 'default']
+                : undefined;
+            const image = await loadYoutubeCover(talk.videoId, files, isCurrent);
+            show(image, image?.naturalWidth <= 120 ? 0.5 : 2);
+        }
+
+        upgrade();
     }
 
     function playInline(cover, videoId, title) {
         if (cover.querySelector('iframe')) return; // already playing, avoid restarting
 
+        coverVersion += 1;
+        thumbnailRequest?.abort();
         cover.innerHTML = '';
 
         const iframe = document.createElement('iframe');
@@ -91,7 +142,16 @@
 
         const talk = talks[activeTalkIndex];
 
-        stage.innerHTML = '';
+        const version = ++coverVersion;
+        thumbnailRequest?.abort();
+        const previous = lastCover;
+        const thumbnail = railEl.children[activeTalkIndex]?.querySelector('img');
+        stage.replaceChildren();
+
+        for (const [index, row] of Array.from(railEl.children).entries()) {
+            row.classList.toggle('is-active', index === activeTalkIndex);
+            row.setAttribute('aria-pressed', String(index === activeTalkIndex));
+        }
 
         if (talk.videoId) {
             const cover = document.createElement('div');
@@ -99,20 +159,6 @@
             cover.setAttribute('role', 'button');
             cover.setAttribute('tabindex', '0');
             cover.setAttribute('aria-label', `Play ${talk.title}`);
-
-            const img = document.createElement('img');
-            img.alt = talk.title;
-            if (talk.img) {
-                img.loading = 'eager';
-                img.onerror = () => {
-                    img.onerror = null;
-                    loadYoutubeCoverForViewport(img, talk.videoId);
-                };
-                img.src = talk.img;
-            } else {
-                loadYoutubeCoverForViewport(img, talk.videoId);
-            }
-            cover.appendChild(img);
 
             const play = document.createElement('span');
             play.className = 'talks-player__play';
@@ -130,18 +176,13 @@
             });
 
             stage.appendChild(cover);
+            prepareCover(cover, talk, thumbnail, previous, version);
         } else if (talk.href) {
             const cover = document.createElement('a');
             cover.className = 'talks-player__cover';
             cover.href = talk.href;
             cover.target = '_blank';
             cover.rel = 'noopener noreferrer';
-
-            const img = document.createElement('img');
-            img.alt = talk.title;
-            img.loading = 'lazy';
-            img.src = talk.img || '';
-            cover.appendChild(img);
 
             const overlay = document.createElement('span');
             overlay.className = 'talks-player__play talks-player__play--link';
@@ -150,6 +191,7 @@
             cover.appendChild(overlay);
 
             stage.appendChild(cover);
+            prepareCover(cover, talk, thumbnail, previous, version);
         }
 
         titleEl.textContent = talk.title;
@@ -173,29 +215,33 @@
             link.append(icon, label);
             actionsEl.appendChild(link);
         });
+    }
 
-        railEl.innerHTML = '';
+    function setupTalks() {
+        const railEl = document.getElementById('talks-rail-inner');
+        if (!talks.length || !railEl) return;
+
         talks.forEach((item, index) => {
             const row = document.createElement('button');
             row.type = 'button';
-            row.className = 'talks-rail__item' + (index === activeTalkIndex ? ' is-active' : '');
+            row.className = 'talks-rail__item';
 
             const thumbWrap = document.createElement('div');
             thumbWrap.className = 'talks-rail__thumb';
             const thumbImg = document.createElement('img');
             thumbImg.alt = item.title;
             const railYoutubeFiles = ['mqdefault', 'hqdefault', 'sddefault', 'default'];
+            async function fallbackThumbnail() {
+                thumbImg.onerror = null;
+                const image = await loadYoutubeCover(item.videoId, railYoutubeFiles);
+                if (image) thumbImg.src = image.src;
+            }
             if (item.thumb || item.img) {
                 thumbImg.loading = 'lazy';
-                if (item.videoId) {
-                    thumbImg.onerror = () => {
-                        thumbImg.onerror = null;
-                        loadYoutubeCover(thumbImg, item.videoId, railYoutubeFiles);
-                    };
-                }
+                if (item.videoId) thumbImg.onerror = fallbackThumbnail;
                 thumbImg.src = item.thumb || item.img;
             } else if (item.videoId) {
-                loadYoutubeCover(thumbImg, item.videoId, railYoutubeFiles);
+                fallbackThumbnail();
             }
             thumbWrap.appendChild(thumbImg);
 
@@ -213,10 +259,6 @@
 
             railEl.appendChild(row);
         });
-    }
-
-    function setupTalks() {
-        if (!talks.length) return;
         renderTalks();
     }
 

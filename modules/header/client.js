@@ -5,7 +5,8 @@
 
     var links = Array.from(nav.querySelectorAll('a'));
     var destinations = links.map(function (link) {
-        return { link: link, section: document.getElementById(link.getAttribute('href').slice(1)) };
+        var section = document.getElementById(link.getAttribute('href').slice(1));
+        return { link: link, section: section, rule: section?.querySelector('.section-head') || section };
     }).filter(function (destination) { return destination.section; });
     var canUseIcons = links.length > 0 && links.every(function (link) {
         return Boolean(link.querySelector('[data-nav-icon]'));
@@ -23,16 +24,16 @@
     function syncActiveLink() {
         activeFrame = 0;
         var scroller = document.scrollingElement;
-        var viewportEdge = headerInner.parentElement.getBoundingClientRect().bottom + 1;
+        var viewportEdge = headerInner.parentElement.getBoundingClientRect().bottom + 2;
         var atBottom = isAtBottom(scroller);
-        if (!atBottom && (wasAtBottom || requestedDestination?.section.getBoundingClientRect().top <= viewportEdge)) {
+        if (!atBottom && (wasAtBottom || requestedDestination?.rule.getBoundingClientRect().top <= viewportEdge)) {
             requestedDestination = undefined;
         }
         wasAtBottom = atBottom;
         // A fragment near the end can settle at the scroll limit before its
         // heading reaches the header. Keep that destination until scrolling resumes.
         var current = atBottom ? requestedDestination || destinations.at(-1) : destinations.findLast(function (destination) {
-            return destination.section.getBoundingClientRect().top <= viewportEdge;
+            return destination.rule.getBoundingClientRect().top <= viewportEdge;
         });
         var nextLink = scroller.scrollTop > 1 ? current?.link : undefined;
         if (nextLink === currentLink) return;

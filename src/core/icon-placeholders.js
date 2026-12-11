@@ -50,6 +50,7 @@ export function buildPlaceholderCss(config, usedNames) {
         // A generic placeholder cannot identify a destination on its own.
         `${pending} .site-nav{justify-content:safe center}`,
         `${pending} .site-nav.is-icons-only{justify-content:flex-start}`,
+        `${pending} .site-nav.is-icons-only a{flex:none;padding-inline:.65rem}`,
         `${pending} .site-nav.is-icons-only [data-nav-label],${pending} [data-act-label]{display:inline}`,
         `${pending} .site-nav.is-icons-only [data-nav-icon]{display:none}`,
         `@media(max-width:600px){${pending} .talks-player__actions{max-width:100%;min-width:0;flex-shrink:1}` +

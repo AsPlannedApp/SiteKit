@@ -17,7 +17,7 @@ async function imageFrame(image) {
 }
 
 try {
-    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 900 }, { width: 1440, height: 900 }]) {
         const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
         await page.route(/^https?:/, route => route.abort());
         await page.goto(url.href);
@@ -51,6 +51,32 @@ try {
             width: 88, height: 36, checkmark: 'rgb(153, 0, 0)', hasShape: true,
             markWidth: '22px', markHeight: '17px', markRight: '-6px', markBottom: '1px', overflow: 'visible',
         })));
+        const labelMetrics = await page.locator('.site-footer__badge--validator').evaluateAll((badges) => {
+            const metrics = () => badges.map((badge) => {
+                const [mark, format] = badge.children;
+                const range = document.createRange();
+                range.selectNodeContents(format);
+                return {
+                    leftFont: getComputedStyle(mark).fontSize,
+                    rightFont: getComputedStyle(format).fontSize,
+                    markPanel: mark.getBoundingClientRect().width,
+                    formatPanel: format.getBoundingClientRect().width,
+                    clearance: badge.getBoundingClientRect().right - range.getBoundingClientRect().right,
+                };
+            });
+            const full = metrics();
+            badges.forEach((badge) => { badge.style.width = '72px'; });
+            const compact = metrics();
+            badges.forEach((badge) => { badge.style.removeProperty('width'); });
+            return { full, compact };
+        });
+        for (const [mode, badges] of Object.entries(labelMetrics)) {
+            for (const badge of badges) {
+                assert.equal(badge.leftFont, mode === 'full' ? '12px' : '11px');
+                assert.equal(badge.rightFont, badge.leftFont);
+                assert.ok(badge.formatPanel > badge.markPanel && badge.clearance >= 4, JSON.stringify(badge));
+            }
+        }
         const email = page.getByRole('link', { name: 'Email alex.morgan@example.com', exact: true });
         assert.equal(await email.getAttribute('href'), 'mailto:alex.morgan@example.com');
         assert.equal(await email.locator('.site-footer__email-address').isVisible(), viewport.width >= 540);

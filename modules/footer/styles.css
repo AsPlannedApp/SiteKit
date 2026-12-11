@@ -95,6 +95,7 @@
 
 .site-footer__badge--sitekit,
 .site-footer__badge--validator {
+    container: validator-badge / inline-size;
     width: 88px;
     min-width: 0;
     min-height: 24px;
@@ -119,13 +120,15 @@
 
 .site-footer__badge--validator > * {
     display: grid;
-    flex: 1;
+    flex: 0 0 57%;
+    min-width: 0;
     align-self: stretch;
     place-items: center;
     font-weight: inherit;
 }
 
 .site-footer__badge--validator span {
+    flex-basis: 43%;
     background: #fafafa;
     border-start-start-radius: 5px;
     border-end-start-radius: 5px;
@@ -136,8 +139,14 @@
 .site-footer__badge--validator strong {
     position: relative;
     justify-items: start;
-    text-indent: 4px;
+    text-indent: 3px;
     text-shadow: 1px 1px #d4d4d4;
+}
+
+@container validator-badge (width < 78px) {
+    .site-footer__badge--validator > * {
+        font-size: 11px;
+    }
 }
 
 .site-footer__badge--validator strong::after {

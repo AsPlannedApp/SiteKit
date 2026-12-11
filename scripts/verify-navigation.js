@@ -17,6 +17,14 @@ function activeLink(page, hash) {
     }, hash, { timeout: 5000 });
 }
 
+function alignedRule(page, sectionId) {
+    return page.waitForFunction((id) => {
+        const header = document.querySelector('.site-header');
+        const rule = document.getElementById(id).querySelector('.section-head');
+        return Math.abs(header.getBoundingClientRect().bottom - rule.getBoundingClientRect().top) <= 2;
+    }, sectionId, { timeout: 5000 });
+}
+
 try {
     const page = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
     await page.route(/^https?:/, route => route.abort());
@@ -32,12 +40,14 @@ try {
         throw new Error('Blog anchor did not align: ' + JSON.stringify(position), { cause: error });
     });
     await aligned();
+    await alignedRule(page, 'blog');
     await activeLink(page, '#blog');
     await page.waitForFunction(() => document.querySelector('.site-nav').classList.contains('is-icons-only'));
     assert.ok(await page.getByRole('link', { name: 'Blog', exact: true }).count());
     await page.evaluate(() => scrollTo({ top: 80, behavior: 'instant' }));
     await page.reload();
     await aligned();
+    await alignedRule(page, 'blog');
     await activeLink(page, '#blog');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForFunction(() => !document.querySelector('.site-nav').classList.contains('is-icons-only'));
@@ -56,20 +66,39 @@ try {
     await activeLink(page, null);
     await page.close();
 
-    for (const width of [390, 1440]) {
+    for (const width of [390, 768, 1440]) {
         const view = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
         await view.route(/^https?:/, route => route.abort());
         await view.goto(url);
         await activeLink(view, null);
+        await view.waitForSelector('html.sitekit-icons-ready');
         const nav = view.locator('.site-nav');
         await view.waitForFunction(mobile => document.querySelector('.site-nav').classList.contains('is-icons-only') === mobile, width === 390);
         const code = nav.locator('a[href="#git-contributions"]');
         const photos = nav.locator('a[href="#photo-album"]');
+        for (const colorScheme of ['light', 'dark']) {
+            await view.emulateMedia({ colorScheme });
+            await code.hover();
+            const hover = await code.evaluate((link) => {
+                const style = getComputedStyle(link);
+                return {
+                    width: link.getBoundingClientRect().width, height: link.getBoundingClientRect().height,
+                    padding: parseFloat(style.paddingInlineStart), background: style.backgroundColor, border: style.boxShadow,
+                };
+            });
+            assert.ok(hover.height >= 36 && hover.width >= 32, JSON.stringify(hover));
+            assert.ok(hover.background !== 'rgba(0, 0, 0, 0)' && hover.border.includes('inset'), JSON.stringify(hover));
+            assert.ok(width === 390 ? hover.padding === 0 : hover.padding >= 10, JSON.stringify(hover));
+        }
         await code.click();
         await activeLink(view, '#git-contributions');
+        await alignedRule(view, 'git-contributions');
+        await view.keyboard.press('Tab');
         await photos.focus();
+        assert.equal(await photos.evaluate((link) => link.matches(':focus-visible') && getComputedStyle(link).outlineStyle !== 'none'), true);
         await view.keyboard.press('Enter');
         await activeLink(view, '#photo-album');
+        await alignedRule(view, 'photo-album');
         const scrollToSection = (id) => view.evaluate((sectionId) => {
             document.getElementById(sectionId).scrollIntoView({ behavior: 'instant' });
         }, id);
@@ -124,6 +153,15 @@ try {
             nav.firstElementChild.getBoundingClientRect().left >= nav.getBoundingClientRect().left - 1;
     }, null, { timeout: 3000 });
     await compact.close();
+
+    const touch = await browser.newPage({ viewport: { width: 390, height: 900 }, isMobile: true, hasTouch: true });
+    await touch.route(/^https?:/, route => route.abort());
+    await touch.goto(url);
+    await touch.waitForSelector('html.sitekit-icons-ready');
+    await touch.locator('.site-nav a[href="#youtube"]').tap();
+    await alignedRule(touch, 'youtube');
+    await activeLink(touch, '#youtube');
+    await touch.close();
 
     const short = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const shortUrl = 'https://sitekit.test/short';
@@ -192,7 +230,7 @@ try {
     await activeLink(short, '#learning');
     await short.close();
 
-    const interrupted = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    const interrupted = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
     await interrupted.route(/^https?:/, route => route.abort());
     await interrupted.addInitScript(() => {
         window.actualFontsReady = document.fonts.ready;
@@ -214,8 +252,8 @@ try {
         await interrupted.waitForFunction(() => window.hasShown);
         await interrupted.evaluate(() => window.actualFontsReady);
         await interrupted.waitForFunction(() => {
-            const top = document.querySelector('#blog').getBoundingClientRect().top;
-            return top >= 16 && top <= 35;
+            const target = document.querySelector('#blog');
+            return Math.abs(target.getBoundingClientRect().top - parseFloat(getComputedStyle(target).scrollMarginTop)) < 4;
         });
         if (keyboard) {
             await interrupted.keyboard.press('Shift');
@@ -226,7 +264,11 @@ try {
             await new Promise(resolve => requestAnimationFrame(resolve));
             window.releaseFontWait();
         }, distance);
-        await interrupted.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
+        if (expected) {
+            await interrupted.waitForFunction(() => window.anchorCorrections.length > 0, null, { timeout: 5000 });
+        } else {
+            await interrupted.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
+        }
         assert.equal(await interrupted.evaluate(() => window.anchorCorrections.length), expected,
             `Unexpected correction with keyboard=${keyboard}, distance=${distance}`);
         await interrupted.goto('about:blank');
