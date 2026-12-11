@@ -6,7 +6,7 @@ import sharp from 'sharp';
 const origin = 'https://playlist.sitekit.test';
 const client = await readFile(new URL('../modules/youtube/client.js', import.meta.url), 'utf8');
 const image = (width) => sharp({ create: { width, height: 64, channels: 3, background: '#573f83' } }).png().toBuffer();
-const [thumb, cover, tiny] = await Promise.all([image(168), image(640), image(120)]);
+const [thumb, cover, tiny, large] = await Promise.all([image(168), image(640), image(120), image(960)]);
 const talks = [
     { title: 'First', videoId: 'first', img: '/first-full.png', thumb: '/first-thumb.png' },
     { title: 'Slow cover', videoId: 'slow', img: '/slow-full.png', thumb: '/slow-thumb.png' },
@@ -29,6 +29,7 @@ function deferred() {
 try {
     for (const width of [390, 1440]) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
+        let preferLargeCover = false;
         const blocked = new Map(['/slow-full.png', '/outdated-full.png', '/play-full.png', '/missing-full.png'].map((file) => [
             file, deferred(),
         ]));
@@ -46,7 +47,7 @@ try {
             }
             if (url.hostname === 'i.ytimg.com' && file.includes('/remote/')) {
                 if (file.endsWith('sddefault.webp')) return route.fulfill({ contentType: 'image/png', body: cover });
-                if (file.endsWith('maxresdefault.webp')) return route.fulfill({ contentType: 'image/png', body: tiny });
+                if (file.endsWith('maxresdefault.webp')) return route.fulfill({ contentType: 'image/png', body: preferLargeCover ? large : tiny });
                 return route.abort();
             }
             if (url.origin !== origin || file === '/broken-full.png' || file === '/missing-thumb.png') return route.abort();
@@ -96,6 +97,13 @@ try {
 
         await row(5).click();
         await currentCover('/vi_webp/remote/sddefault.webp');
+        if (width === 390) {
+            preferLargeCover = true;
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await row(5).click();
+            await currentCover('/vi_webp/remote/maxresdefault.webp');
+            await page.setViewportSize({ width, height: 900 });
+        }
         await row(6).click();
         await page.locator('#talks-player-stage img').waitFor({ state: 'detached' });
         assert.equal(await page.getByRole('link', { name: 'Open No artwork' }).count(), 1);

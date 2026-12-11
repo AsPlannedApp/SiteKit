@@ -186,6 +186,7 @@
 html {
     scroll-behavior: smooth;
     --header-h: 64px;
+    --header-rule-width: 2px;
 }
 
 body {
@@ -259,7 +260,7 @@ p {
 main .section {
     --section-block-padding: clamp(1.25rem, 3vw, 2rem);
     padding: var(--section-block-padding) 0;
-    scroll-margin-top: calc(var(--header-h) - var(--section-block-padding));
+    scroll-margin-top: calc(var(--header-h) - var(--header-rule-width) - var(--section-block-padding));
 }
 
 .section-head {
@@ -587,7 +588,7 @@ main .section {
     z-index: 50;
     backdrop-filter: blur(10px);
     background: color-mix(in srgb, var(--bg-page) 92%, transparent);
-    border-bottom: 2px solid var(--fg-body);
+    border-bottom: var(--header-rule-width) solid var(--fg-body);
 }
 
 .site-header__inner {
@@ -3231,7 +3232,8 @@ if (document.readyState === 'loading') {
         }
 
         function show(image, rank) {
-            if (!image || !isCurrent() || rank <= quality) return;
+            if (!image || !isCurrent() || rank < quality) return;
+            if (rank === quality && image.naturalWidth <= currentImage.naturalWidth) return;
             image.alt = talk.title;
             if (currentImage) {
                 currentImage.replaceWith(image);

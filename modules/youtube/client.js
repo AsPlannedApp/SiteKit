@@ -75,7 +75,8 @@
         }
 
         function show(image, rank) {
-            if (!image || !isCurrent() || rank <= quality) return;
+            if (!image || !isCurrent() || rank < quality) return;
+            if (rank === quality && image.naturalWidth <= currentImage.naturalWidth) return;
             image.alt = talk.title;
             if (currentImage) {
                 currentImage.replaceWith(image);

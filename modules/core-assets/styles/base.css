@@ -35,6 +35,7 @@
 html {
     scroll-behavior: smooth;
     --header-h: 64px;
+    --header-rule-width: 2px;
 }
 
 body {
@@ -108,7 +109,7 @@ p {
 main .section {
     --section-block-padding: clamp(1.25rem, 3vw, 2rem);
     padding: var(--section-block-padding) 0;
-    scroll-margin-top: calc(var(--header-h) - var(--section-block-padding));
+    scroll-margin-top: calc(var(--header-h) - var(--header-rule-width) - var(--section-block-padding));
 }
 
 .section-head {

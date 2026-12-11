@@ -21,7 +21,8 @@ function alignedRule(page, sectionId) {
     return page.waitForFunction((id) => {
         const header = document.querySelector('.site-header');
         const rule = document.getElementById(id).querySelector('.section-head');
-        return Math.abs(header.getBoundingClientRect().bottom - rule.getBoundingClientRect().top) <= 2;
+        const headerRule = header.getBoundingClientRect().bottom - parseFloat(getComputedStyle(header).borderBottomWidth);
+        return Math.abs(headerRule - rule.getBoundingClientRect().top) <= 1.5;
     }, sectionId, { timeout: 5000 });
 }
 
