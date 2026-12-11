@@ -39,7 +39,11 @@ function setupInitialAnchor() {
     let cancelled = false;
     let anchorScrollY;
     const anchorTolerance = 64;
-    const nearAnchor = () => Math.abs(target === document.body ? window.scrollY : target.getBoundingClientRect().top) <= anchorTolerance;
+    const nearAnchor = () => {
+        const distance = target === document.body ? window.scrollY
+            : target.getBoundingClientRect().top - parseFloat(getComputedStyle(target).scrollMarginTop);
+        return Math.abs(distance) <= anchorTolerance;
+    };
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange', 'pagehide'];
     const cleanup = () => {
         events.forEach((event) => window.removeEventListener(event, cancel));
@@ -124,18 +128,12 @@ function setupStickyHeaderOffset() {
     const header = document.querySelector('.site-header');
     if (!header) return;
 
-    const setHeight = (height) => document.documentElement.style.setProperty('--header-h', `${height - 24}px`);
+    const sync = () => document.documentElement.style.setProperty('--header-h', `${header.getBoundingClientRect().height}px`);
+    sync();
 
     if ('ResizeObserver' in window) {
-        new ResizeObserver((entries) => {
-            const entry = entries[0];
-            const box = entry?.borderBoxSize;
-            const height = Array.isArray(box) ? box[0]?.blockSize : box?.blockSize;
-            setHeight(height || entry.contentRect.height);
-        }).observe(header);
+        new ResizeObserver(sync).observe(header, { box: 'border-box' });
     } else {
-        const sync = () => setHeight(header.offsetHeight);
-        sync();
         window.addEventListener('resize', sync, { passive: true });
     }
 }
