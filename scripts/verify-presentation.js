@@ -103,14 +103,20 @@ try {
                 const style = getComputedStyle(document.documentElement);
                 return [style.overscrollBehaviorX, style.overscrollBehaviorY];
             });
-            assert.deepEqual(await readOverscroll(), ['auto', 'auto']);
-            await page.setViewportSize({ width: 382, height: 580 });
-            assert.deepEqual(await readOverscroll(), ['none', 'auto']);
-            assert.equal(await page.evaluate(() => {
+            const panRange = () => page.evaluate(() => {
                 const root = document.scrollingElement;
                 root.scrollTo({ left: root.scrollWidth, behavior: 'instant' });
                 return root.scrollLeft;
-            }), 8);
+            });
+            assert.deepEqual(await readOverscroll(), ['auto', 'auto']);
+            for (const width of [382, 375]) {
+                await page.setViewportSize({ width, height: 580 });
+                assert.deepEqual(await readOverscroll(), ['auto', 'auto'], `${width}px`);
+                assert.equal(await panRange(), 0, `${width}px pans`);
+            }
+            await page.setViewportSize({ width: 360, height: 580 });
+            assert.deepEqual(await readOverscroll(), ['none', 'auto']);
+            assert.equal(await panRange(), 15);
             await page.setViewportSize(viewport);
         }
         const named = await page.locator('.site-footer__inner').evaluate((inner) => {
