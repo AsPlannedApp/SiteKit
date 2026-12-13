@@ -38,7 +38,7 @@ html {
     --header-rule-width: 2px;
 }
 
-@media (width < 390px) {
+@media (width < 375px) {
     /* The minimum-width layout can still pan. Suppress the bounce at its horizontal edges. */
     html {
         overscroll-behavior-x: none;
@@ -52,7 +52,7 @@ body {
     line-height: 1.5;
     color: var(--fg-body);
     background: var(--bg-page);
-    min-width: 390px;
+    min-width: 375px;
     -webkit-font-smoothing: antialiased;
 }
 
