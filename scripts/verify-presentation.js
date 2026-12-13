@@ -98,6 +98,21 @@ try {
         await email.focus();
         assert.equal(await email.evaluate((link) => getComputedStyle(link).outlineWidth), '2px');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+        if (viewport.width === 390) {
+            const readOverscroll = () => page.evaluate(() => {
+                const style = getComputedStyle(document.documentElement);
+                return [style.overscrollBehaviorX, style.overscrollBehaviorY];
+            });
+            assert.deepEqual(await readOverscroll(), ['auto', 'auto']);
+            await page.setViewportSize({ width: 382, height: 580 });
+            assert.deepEqual(await readOverscroll(), ['none', 'auto']);
+            assert.equal(await page.evaluate(() => {
+                const root = document.scrollingElement;
+                root.scrollTo({ left: root.scrollWidth, behavior: 'instant' });
+                return root.scrollLeft;
+            }), 8);
+            await page.setViewportSize(viewport);
+        }
         const named = await page.locator('.site-footer__inner').evaluate((inner) => {
             const identity = document.createElement('div');
             identity.className = 'site-footer__name';
