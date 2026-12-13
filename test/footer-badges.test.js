@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { render } from '../modules/footer/template.js';
 import { buildAssetCtx } from '../src/core/module-loader.js';
@@ -44,4 +45,9 @@ test('footer renders an accessible email link only when configured', () => {
     assert.match(html, /aria-label="Email name\+site@example\.com"/);
     assert.match(html, /class="site-footer__email-icon" aria-hidden="true"/);
     assert.match(html, /class="site-footer__email-address">name\+site@example\.com</);
+});
+
+test('footer styles avoid container queries, which the linked W3C validators reject', async () => {
+    const css = await readFile(new URL('../modules/footer/styles.css', import.meta.url), 'utf8');
+    assert.doesNotMatch(css, /@container\b|\bcontainer(?:-type|-name)?\s*:/);
 });
