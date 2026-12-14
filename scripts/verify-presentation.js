@@ -96,20 +96,29 @@ try {
                 const style = getComputedStyle(document.documentElement);
                 return [style.overscrollBehaviorX, style.overscrollBehaviorY];
             });
+            // Safari's bounce drags a sticky header off screen but leaves a fixed one in place.
+            const readHeader = () => page.evaluate(() => {
+                scrollTo({ top: 0, behavior: 'instant' });
+                const header = document.querySelector('.site-header');
+                const gap = document.querySelector('.site-header ~ *').getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+                return [getComputedStyle(header).position, Math.abs(gap) < .1];
+            });
             const panRange = () => page.evaluate(() => {
                 const root = document.scrollingElement;
                 root.scrollTo({ left: root.scrollWidth, behavior: 'instant' });
                 return root.scrollLeft;
             });
-            assert.deepEqual(await readOverscroll(), ['auto', 'none']);
+            assert.deepEqual(await readOverscroll(), ['auto', 'auto']);
             for (const width of [382, 375]) {
                 await page.setViewportSize({ width, height: 580 });
-                assert.deepEqual(await readOverscroll(), ['auto', 'none'], `${width}px`);
+                assert.deepEqual(await readOverscroll(), ['auto', 'auto'], `${width}px`);
                 assert.equal(await panRange(), 0, `${width}px pans`);
+                assert.deepEqual(await readHeader(), ['fixed', true], `${width}px header`);
             }
             await page.setViewportSize({ width: 360, height: 580 });
-            assert.deepEqual(await readOverscroll(), ['none', 'none']);
+            assert.deepEqual(await readOverscroll(), ['none', 'auto']);
             assert.equal(await panRange(), 15);
+            assert.deepEqual(await readHeader(), ['sticky', true]);
             await page.setViewportSize(viewport);
         }
         const named = await page.locator('.site-footer__inner').evaluate((inner) => {
