@@ -185,6 +185,8 @@
 
 html {
     scroll-behavior: smooth;
+    /* Safari's bounce would drag the sticky header off screen. It reads this on html only. */
+    overscroll-behavior-y: none;
     --header-h: 64px;
     --header-rule-width: 2px;
 }
