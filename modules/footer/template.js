@@ -52,7 +52,7 @@ export function render({ content, config, ctx }) {
     const extraHtml = (content.extraHtml || []).join('');
     const emailAddress = escapeHtml(content.email || '');
     const email = content.email
-        ? `<a class="site-footer__badge site-footer__badge--email" href="mailto:${escapeHtml(encodeURIComponent(content.email).replace('%40', '@'))}" aria-label="Email ${emailAddress}"><span class="site-footer__email-icon" aria-hidden="true"></span><span class="site-footer__email-label" aria-hidden="true">Email</span><span class="site-footer__email-address">${emailAddress}</span></a>`
+        ? `<a class="site-footer__badge site-footer__badge--email" href="mailto:${escapeHtml(encodeURIComponent(content.email).replace('%40', '@'))}" aria-label="Email ${emailAddress}"><span class="site-footer__email-icon" aria-hidden="true"></span><span class="site-footer__email-address">${emailAddress}</span></a>`
         : '';
     const credit = content.sitekitBadge
         ? `<a class="site-footer__badge site-footer__badge--sitekit" href="${sitekitUrl}" target="_blank" rel="noopener noreferrer"><img src="${ctx.asset('badges/sitekit-badge.webp')}" width="88" height="36" alt="Built with AsPlanned SiteKit" loading="lazy"></a>`
