@@ -45,6 +45,8 @@ test('footer renders an accessible email link only when configured', () => {
     assert.match(html, /aria-label="Email name\+site@example\.com"/);
     assert.match(html, /class="site-footer__email-icon" aria-hidden="true"/);
     assert.match(html, /class="site-footer__email-address">name\+site@example\.com</);
+    // Narrow screens show a badge sized like the others: the envelope and this label.
+    assert.match(html, /class="site-footer__email-label" aria-hidden="true">Email</);
 });
 
 test('footer styles avoid container queries, which the linked W3C validators reject', async () => {
