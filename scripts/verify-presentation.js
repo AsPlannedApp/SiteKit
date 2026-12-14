@@ -101,14 +101,14 @@ try {
                 root.scrollTo({ left: root.scrollWidth, behavior: 'instant' });
                 return root.scrollLeft;
             });
-            assert.deepEqual(await readOverscroll(), ['auto', 'auto']);
+            assert.deepEqual(await readOverscroll(), ['auto', 'none']);
             for (const width of [382, 375]) {
                 await page.setViewportSize({ width, height: 580 });
-                assert.deepEqual(await readOverscroll(), ['auto', 'auto'], `${width}px`);
+                assert.deepEqual(await readOverscroll(), ['auto', 'none'], `${width}px`);
                 assert.equal(await panRange(), 0, `${width}px pans`);
             }
             await page.setViewportSize({ width: 360, height: 580 });
-            assert.deepEqual(await readOverscroll(), ['none', 'auto']);
+            assert.deepEqual(await readOverscroll(), ['none', 'none']);
             assert.equal(await panRange(), 15);
             await page.setViewportSize(viewport);
         }
