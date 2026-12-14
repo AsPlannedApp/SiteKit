@@ -1,4 +1,5 @@
 import { escapeHtml } from './html-util.js';
+import { MIN_LAYOUT_WIDTH, fitViewport } from './viewport-fit.js';
 
 export const GENERATED_MARKER_PREFIX = '<!-- generated-by:sitekit@';
 
@@ -63,6 +64,7 @@ ${GENERATED_MARKER_PREFIX}${version}; do not hand-edit; edit config/ and modules
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>(${fitViewport})(${MIN_LAYOUT_WIDTH})</script>
     ${description ? `<meta name="description" content="${escapeHtml(description)}">` : ''}
     ${seo.canonicalUrl ? `<link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}">` : ''}
 ${allHeadExtras.join('\n')}
