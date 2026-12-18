@@ -1,4 +1,5 @@
 {
+  "packageManager": "npm@12.2.3",
   "name": "sitekit",
   "version": "0.1.0",
   "description": "A self-contained-module personal-site generator: plain HTML/CSS/vanilla JS output, Node/npm-driven build.",
@@ -6,7 +7,8 @@
   "private": true,
   "license": "GPL-2.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=26.15.1 <27",
+    "npm": ">=12.2.3 <13"
   },
   "bin": {
     "sitekit": "./bin/cli.js"

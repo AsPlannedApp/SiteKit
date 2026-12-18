@@ -19,10 +19,12 @@ Removing a name from `modules.order` hides that section. Moving a name changes i
 
 ## See it locally
 
-You need Node.js 20 or newer.
+Use the Node version in `.nvmrc` and the npm version in `packageManager`.
 
 ```bash
-npm install
+nvm install
+nvm use
+npm ci
 npm run check
 npm run generate
 ```
