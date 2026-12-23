@@ -165,7 +165,7 @@ try {
         }
         assert.deepEqual(errors, [], `${mode}: browser errors`);
         if (mode === 'preview' || mode === 'loaded') {
-            for (const width of [320, 375, 390, 430, 1440]) {
+            for (const width of [320, 360, 375, 390, 430, 1440]) {
                 await page.setViewportSize({ width, height: 844 });
                 await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
                 const sizes = await page.locator('.site-nav').evaluate((nav) => ({
@@ -173,8 +173,8 @@ try {
                     minimumWidth: parseFloat(getComputedStyle(document.body).minWidth),
                     client: [nav.clientWidth, nav.clientHeight], scroll: [nav.scrollWidth, nav.scrollHeight],
                 }));
-                assert.equal(sizes.minimumWidth, 375, 'the site keeps its 375px minimum width');
-                assert.ok(sizes.page <= Math.max(width, 375) + 1, JSON.stringify(sizes));
+                assert.equal(sizes.minimumWidth, 360, 'the site keeps its 360px minimum width');
+                assert.ok(sizes.page <= Math.max(width, 360) + 1, JSON.stringify(sizes));
                 assert.ok(sizes.scroll[1] <= sizes.client[1] + 1, JSON.stringify(sizes));
                 if (mode === 'loaded') assert.ok(sizes.scroll[0] <= sizes.client[0] + 1, JSON.stringify(sizes));
                 if (width <= 430) {

@@ -109,13 +109,13 @@ try {
                 return root.scrollLeft;
             });
             assert.deepEqual(await readOverscroll(), ['auto', 'auto']);
-            for (const width of [382, 375]) {
+            for (const width of [382, 360]) {
                 await page.setViewportSize({ width, height: 580 });
                 assert.deepEqual(await readOverscroll(), ['auto', 'auto'], `${width}px`);
                 assert.equal(await panRange(), 0, `${width}px pans`);
                 assert.deepEqual(await readHeader(), ['fixed', true], `${width}px header`);
             }
-            await page.setViewportSize({ width: 360, height: 580 });
+            await page.setViewportSize({ width: 345, height: 580 });
             assert.deepEqual(await readOverscroll(), ['none', 'auto']);
             assert.equal(await panRange(), 15);
             assert.deepEqual(await readHeader(), ['sticky', true]);
