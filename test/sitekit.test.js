@@ -104,6 +104,36 @@ test('Open Graph metadata uses generated defaults and preserves authored overrid
     assert.equal(wrapText('one two three four five six', 8, 2).length, 2);
 });
 
+test('profile data describes the site owner only when configured', () => {
+    const config = { ...baseConfig, identity: { name: 'Alex Morgan' }, seo: { canonicalUrl: 'https://example.test/', person: { jobTitle: 'Developer </script>', sameAs: ['https://github.com/example'] } } };
+    const render = (candidate) => renderOgMeta({ config: candidate, ctx: buildAssetCtx('og-meta') }).headExtras.join('\n');
+    const markup = render(config);
+    const json = markup.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+    assert.deepEqual(JSON.parse(json), {
+        '@context': 'https://schema.org',
+        '@type': 'ProfilePage',
+        url: 'https://example.test/',
+        mainEntity: {
+            '@type': 'Person',
+            name: 'Alex Morgan',
+            url: 'https://example.test/',
+            jobTitle: 'Developer </script>',
+            sameAs: ['https://github.com/example'],
+        },
+    });
+    assert.doesNotMatch(render({ ...config, seo: { canonicalUrl: 'https://example.test/' } }), /ld\+json/);
+    assert.doesNotMatch(render({ ...config, identity: {} }), /ld\+json/);
+});
+
+test('profile data settings are validated', () => {
+    const validate = (person) => () => validateConfig({ ...baseConfig, seo: { person } });
+    assert.doesNotThrow(validate({ jobTitle: 'Developer', sameAs: ['https://github.com/example'] }));
+    assert.throws(validate('Developer'), /config\.seo\.person must be an object/);
+    assert.throws(validate({ jobTitle: ' ' }), /config\.seo\.person\.jobTitle/);
+    assert.throws(validate({ sameAs: 'https://github.com/example' }), /config\.seo\.person\.sameAs/);
+    assert.throws(validate({ sameAs: ['github.com/example'] }), /config\.seo\.person\.sameAs/);
+});
+
 test('favicon, app icons, manifest, and Open Graph card generate at exact dimensions', async (t) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'sitekit-icons-'));
     t.after(() => rm(root, { recursive: true, force: true }));
