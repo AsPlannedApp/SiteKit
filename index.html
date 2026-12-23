@@ -16,7 +16,9 @@
         // Screen sizes don't turn with the phone on iOS: pick the side the orientation uses.
         const sides = [window.screen.width, window.screen.height];
         const landscape = window.matchMedia('(orientation: landscape)').matches;
-        const width = landscape ? Math.max(...sides) : Math.min(...sides);
+        const screenWidth = landscape ? Math.max(...sides) : Math.min(...sides);
+        // In split screen the browser has only part of the screen; its window says how much.
+        const width = window.outerWidth > 0 ? Math.min(screenWidth, window.outerWidth) : screenWidth;
         const content = width < floor ? `width=${floor}` : 'width=device-width, initial-scale=1';
         if (meta.getAttribute('content') !== content) {
             meta.setAttribute('content', content);
@@ -25,7 +27,8 @@
 
     apply();
     window.addEventListener('orientationchange', apply);
-})(375)</script>
+    window.addEventListener('resize', apply);
+})(360)</script>
     <meta name="description" content="Personal website and project portfolio for Alex Morgan.">
     <link rel="canonical" href="https://asplannedapp.github.io/SiteKit/">
     <link rel="manifest" href="assets/app-icon/site.webmanifest">
@@ -209,7 +212,7 @@ html {
     --header-rule-width: 2px;
 }
 
-@media (width < 375px) {
+@media (width < 360px) {
     /* The minimum-width layout can still pan. Suppress the bounce at its horizontal edges. */
     html {
         overscroll-behavior-x: none;
@@ -223,7 +226,7 @@ body {
     line-height: 1.5;
     color: var(--fg-body);
     background: var(--bg-page);
-    min-width: 375px;
+    min-width: 360px;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -622,7 +625,7 @@ main .section {
 
 /* Safari's bounce drags a sticky header off screen but leaves a fixed one in place.
    Narrower pages pan sideways and need the sticky one; so does print. */
-@media screen and (width >= 375px) {
+@media screen and (width >= 360px) {
     .site-header {
         position: fixed;
         inset: 0 0 auto;
@@ -1170,6 +1173,8 @@ main .section {
 .album-dialog__close { position: fixed; z-index: 2; right: 1rem; top: 1rem; }
 @media (max-width: 760px) { .bulletin-board { grid-template-columns: repeat(2, 1fr); } .album-dialog[open] { grid-template-columns: 40px minmax(0,1fr) 40px; padding-inline: .5rem; gap: .25rem; } }
 @media (max-width: 480px) { .bulletin-board { grid-template-columns: 1fr; padding-inline: 2.5rem; } }
+/* Below 360px the viewer keeps its 360px layout and scrolls sideways; its close button stays in the window. */
+@media (width < 360px) { .album-dialog[open] { grid-template-columns: 40px minmax(256px, 1fr) 40px; } }
 @media (prefers-reduced-motion: reduce) { .album-dialog__image { transition: none; } .album-dialog__progress::after { width: 100%; transform: none; animation: none; } }
 
 

@@ -11,7 +11,7 @@
 
 /* Safari's bounce drags a sticky header off screen but leaves a fixed one in place.
    Narrower pages pan sideways and need the sticky one; so does print. */
-@media screen and (width >= 375px) {
+@media screen and (width >= 360px) {
     .site-header {
         position: fixed;
         inset: 0 0 auto;
