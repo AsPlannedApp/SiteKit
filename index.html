@@ -1173,6 +1173,8 @@ main .section {
 .album-dialog__close { position: fixed; z-index: 2; right: 1rem; top: 1rem; }
 @media (max-width: 760px) { .bulletin-board { grid-template-columns: repeat(2, 1fr); } .album-dialog[open] { grid-template-columns: 40px minmax(0,1fr) 40px; padding-inline: .5rem; gap: .25rem; } }
 @media (max-width: 480px) { .bulletin-board { grid-template-columns: 1fr; padding-inline: 2.5rem; } }
+/* Below 360px the viewer keeps its 360px layout and scrolls sideways; its close button stays in the window. */
+@media (width < 360px) { .album-dialog[open] { grid-template-columns: 40px minmax(256px, 1fr) 40px; } }
 @media (prefers-reduced-motion: reduce) { .album-dialog__image { transition: none; } .album-dialog__progress::after { width: 100%; transform: none; animation: none; } }
 
 
