@@ -1,3 +1,22 @@
+function isHttpUrl(value) {
+    try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
+}
+
+function personErrors(person) {
+    if (!person || typeof person !== 'object' || Array.isArray(person)) {
+        return ['config.seo.person must be an object when provided.'];
+    }
+
+    const errors = [];
+    if (person.jobTitle !== undefined && (typeof person.jobTitle !== 'string' || !person.jobTitle.trim())) {
+        errors.push('config.seo.person.jobTitle must be a non-empty string when provided.');
+    }
+    if (person.sameAs !== undefined && (!Array.isArray(person.sameAs) || !person.sameAs.every(isHttpUrl))) {
+        errors.push('config.seo.person.sameAs must be an array of absolute HTTP(S) URLs when provided.');
+    }
+    return errors;
+}
+
 /** Validate the small, project-level SiteKit configuration contract. */
 export function validateConfig(config) {
     const errors = [];
@@ -29,6 +48,9 @@ export function validateConfig(config) {
             if (seo[field] !== undefined && (!Number.isInteger(seo[field]) || seo[field] <= 0)) {
                 errors.push(`config.seo.${field} must be a positive integer when provided.`);
             }
+        }
+        if (seo.person !== undefined) {
+            errors.push(...personErrors(seo.person));
         }
     }
     if (!config.modules || !Array.isArray(config.modules.order)) {

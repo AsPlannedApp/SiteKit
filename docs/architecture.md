@@ -29,6 +29,8 @@ Only `module.json` and `template.js` are required. The other files are included 
 
 `identity.shortName` optionally supplies the compact installable-app label. `seo.canonicalUrl` must be an absolute HTTP(S) URL; the Open Graph extension needs it to publish an absolute generated-image URL. `seo.ogImage` replaces the generated social card when an authored image is preferred.
 
+Set `seo.person` to also publish `ProfilePage` data for search engines. It takes the name from `identity.name`, with optional `jobTitle` and `sameAs` (an array of profile URLs). Without `seo.person`, nothing is added.
+
 The old `modules.enabled` and `modules.mode` fields are intentionally unsupported.
 
 ## Manifest

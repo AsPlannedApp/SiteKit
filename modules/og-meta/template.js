@@ -83,6 +83,24 @@ export async function generateAssets({ config, outputDir, themeColors = {} }) {
     await sharp(Buffer.from(ogCardSvg(config, themeColors))).png({ compressionLevel: 9 }).toFile(path.join(outputDir, GENERATED_OG_IMAGE));
 }
 
+// Tells search engines whose profile page this is, when seo.person is set.
+function profileTag({ identity = {}, seo = {} }) {
+    if (!seo.person || !identity.name) {
+        return null;
+    }
+
+    const url = seo.canonicalUrl;
+    const data = {
+        '@context': 'https://schema.org',
+        '@type': 'ProfilePage',
+        url,
+        mainEntity: { '@type': 'Person', name: identity.name, url, jobTitle: seo.person.jobTitle, sameAs: seo.person.sameAs },
+    };
+
+    // "<" is escaped so a value can never close the script element.
+    return `    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
+}
+
 export function render({ config, ctx }) {
     const seo = config.seo || {};
     const identity = config.identity || {};
@@ -119,6 +137,10 @@ export function render({ config, ctx }) {
     if (imageUrl) {
         tags.push(`    <meta name="twitter:image" content="${escapeHtml(imageUrl)}">`);
         tags.push(`    <meta name="twitter:image:alt" content="${escapeHtml(seo.ogImageAlt || title)}">`);
+    }
+    const profile = profileTag(config);
+    if (profile) {
+        tags.push(profile);
     }
     return { html: '', headExtras: tags };
 }
